@@ -36,7 +36,9 @@ Lisad `proxmox1` Compose'i projekti InfluxDB 3 ja Telegrafi. Kõigepealt kirjuta
     | reaprotokoll | line protocol | InfluxDB sisendi vorming, `tabel,sildid väljad aeg` |
     | säilitusaeg | retention period | käsu võti `--retention-period`, vanemaid ridu vastu ei võeta |
     | token | token | InfluxDB õigus, fail `saladus/influx.env` |
+    | seeria | series | sama tabeli ja samade siltidega punktid, graafikul üks joon |
     | vahendaja | broker | Mosquitto, port 1883 |
+    | avaldaja, tellija | publisher, subscriber | andur avaldab, Telegraf tellib (lisaülesanne 1) |
     | teema | topic | `andurid/proxmox2/kliima` |
     | andmeköide | volume | Dockeri köide `influxdb-data` |
     | andur | sensor | seade, mis mõõdab; praktikumis jäljendab seda skript `saatja.sh` |
@@ -241,7 +243,7 @@ ssh proxmox1 "~/prometheus/iq query --database seire 'SELECT * FROM katse'"
 ??? warning "Kui vastus on 401"
     Token puudub või on vale. Kontrolli, et fail `saladus/influx.env` on olemas ja rida algab `INFLUX_TOKEN=apiv3_`: `ssh proxmox1 "cut -c1-20 ~/prometheus/saladus/influx.env"`.
 
-Kirjuta käsitsi veel kaks rida: üks sama sildiga ja teine sildiga `ruum=serveriruum`. Küsi siis keskmine temperatuur iga ruumi kohta.
+Kirjuta käsitsi veel kaks rida: üks sama sildiga ja teine sildiga `ruum=serveriruum`. Tee siis päring, mis näitab iga ruumi keskmist temperatuuri.
 
 ??? example "Näidislahendus"
     Mitu rida võib saata ühe päringuga, iga rida eraldi real (`$'...\n...'`) või mitme `curl` käsuga.
@@ -583,7 +585,7 @@ Tulemuse näed Classroom 50-s.
 ## Lisaülesanded
 
 ??? example "1 · MQTT ja oma andurid"
-    Andurid saadavad sõnumi tavaliselt **MQTT vahendajale** (broker), kust Telegraf selle loeb ([loengu osa 5](lecture.md#5-andurid-ja-mqtt)). Siin on `proxmox2` ja `proxmox3` andurid.
+    Andurid saadavad sõnumi tavaliselt **MQTT vahendajale** (broker), kust Telegraf selle loeb ([loengu osa 5](lecture.md#5-mqtt-ja-telegraf)). Siin on `proxmox2` ja `proxmox3` andurid.
 
     **Mosquitto.** Loo fail `konf/mosquitto/mosquitto.conf` kahe reaga `listener 1883` ja `allow_anonymous true`. Lisa Compose'i faili teenus `mosquitto`: image `eclipse-mosquitto:2`, port `1883:1883`, see fail konteineris `/mosquitto/config/mosquitto.conf`. Laborivõrgus on parool välja lülitatud, töökohas lisatakse kasutajad ja TLS ([Authentication methods](https://mosquitto.org/documentation/authentication-methods/)).
 
