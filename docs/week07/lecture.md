@@ -102,7 +102,17 @@ Lihtne reegel: **silt** vastab küsimusele „kust või mille kohta see tuli?“
     | muutub | harva | iga mõõtmisega |
     | kasutad | otsimiseks ja grupeerimiseks (`WHERE`, `GROUP BY`) | arvutamiseks (`avg`) |
 
-Kui paned graafikule kahe ruumi temperatuuri, tuleb kaks joont. Iga joon on üks **seeria** (series): sama tabeli ja sama sildiga read, näiteks `kliima,ruum=serveriruum`. Teine sildi väärtus, `ruum=PH-301`, on uus seeria. Väljad uut seeriat ei tee: temperatuur ja niiskus samast ruumist on sama seeria.
+Üks rida on **punkt** (point), graafikul üks täpp. Kui tabelis `kliima` on kolm rida serveriruumist ja üks rida ruumist PH-301, on seal neli punkti:
+
+```text
+aeg        ruum         temperatuur
+10:00:00   serveriruum  21.5
+10:00:10   serveriruum  22.0
+10:00:20   serveriruum  21.8
+10:00:00   PH-301       20.5
+```
+
+Kui paned graafikule kahe ruumi temperatuuri, tuleb kaks joont. Iga joon on üks **seeria** (series): sama tabeli ja sama sildiga punktid, näiteks `kliima,ruum=serveriruum` kolme punktiga. Teine sildi väärtus, `ruum=PH-301`, on uus seeria. Väljad uut seeriat ei tee: temperatuur ja niiskus samast ruumist on sama seeria.
 
 <figure markdown="span">
   ![Graafik tabeli kliima temperatuurist ajas, kaks joont: ruum=serveriruum ja ruum=PH-301. Iga sildi väärtus on eraldi seeria ja eraldi joon](../images/n07_seeriad.svg)
@@ -147,6 +157,7 @@ Grafana küsib InfluxDB-lt andmeid samamoodi nagu N6-s Prometheuselt. Praktikumi
     | tabel | table | ühte liiki mõõtmised, näiteks `kliima` |
     | silt | tag | mida mõõdeti, näiteks `ruum=serveriruum` |
     | väli | field | mõõdetud väärtus, näiteks `temperatuur=21.5` |
+    | punkt | point | üks rida, graafikul üks täpp |
     | seeria | series | sama tabeli ja sama sildiga read, graafikul üks joon |
     | reaprotokoll | line protocol | `tabel,silt väljad` |
     | säilitusaeg | retention period | kui kaua andmeid hoitakse |

@@ -31,6 +31,7 @@ Täna lisad `proxmox1` Compose'i projekti aegrea andmebaasi InfluxDB 3. Kõigepe
     | tabel | table | ühte liiki mõõtmised, näiteks `kliima` |
     | silt | tag | mida mõõdeti, näiteks `ruum=serveriruum` |
     | väli | field | mõõdetud väärtus, näiteks `temperatuur=21.5` |
+    | punkt | point | üks rida, graafikul üks täpp |
     | seeria | series | sama tabeli ja sama sildiga read, graafikul üks joon |
     | reaprotokoll | line protocol | `tabel,silt väljad` |
     | säilitusaeg | retention period | kui kaua andmeid hoitakse |
@@ -175,7 +176,7 @@ Kirjuta veel kaks rida: üks sama ruumiga ja teine `ruum=PH-301`. Tee siis päri
     SELECT ruum, avg(temperatuur) AS keskmine FROM kliima GROUP BY ruum
     ```
 
-    Kaks ruumi on kaks seeriat: graafikul oleks kaks joont.
+    Kolm rida on kolm punkti. Kaks ruumi on kaks seeriat: graafikul oleks kaks joont.
 
 **Ennusta:** andmebaasi `seire` säilitusaeg on 30 päeva. Mis juhtub, kui kirjutad rea, mille aeg on 2022. aastast?
 
