@@ -102,6 +102,13 @@ Lihtne reegel: **silt** vastab küsimusele „kust või mille kohta see tuli?“
     | muutub | harva | iga mõõtmisega |
     | kasutad | otsimiseks ja grupeerimiseks (`WHERE`, `GROUP BY`) | arvutamiseks (`avg`) |
 
+Kui paned graafikule kahe ruumi temperatuuri, tuleb kaks joont. Iga joon on üks **seeria** (series): sama tabeli ja sama sildiga read, näiteks `kliima,ruum=serveriruum`. Teine sildi väärtus, `ruum=PH-301`, on uus seeria. Väljad uut seeriat ei tee: temperatuur ja niiskus samast ruumist on sama seeria.
+
+<figure markdown="span">
+  ![Graafik tabeli kliima temperatuurist ajas, kaks joont: ruum=serveriruum ja ruum=PH-301. Iga sildi väärtus on eraldi seeria ja eraldi joon](../images/n07_seeriad.svg)
+  <figcaption>Joonis 7.4. Kaks ruumi, kaks seeriat, kaks joont (Talvik, 2026).</figcaption>
+</figure>
+
 ??? info "Loe juurde: kardinaalsus"
     **Kardinaalsus** tähendab, mitu erinevat väärtust on veerus: ruume on paar (madal), ilmajaamu 150 (keskmine), kasutajaid võib olla miljon (kõrge). Aegrea andmebaas teeb iga erineva siltide kombinatsiooni jaoks graafikul eraldi joone. Kombinatsioonid korrutuvad: 10 ruumi ja 3 andurit ruumis annavad 30 joont. 150 ilmajaama annab 150 joont, aga kasutaja ID sildina annaks miljoneid. Prometheuses ning InfluxDB 1 ja 2 teeb väga suur arv erinevaid sildi väärtusi andmebaasi aeglaseks. InfluxDB 3 on selle probleemi suures osas lahendanud ([InfluxDB 3 architecture](https://www.influxdata.com/learn/architecture-overview-of-influxdb-3/)), aga hea silt on endiselt see, mille järgi otsid ja mille väärtusi on vähe, näiteks ruum või jaam, mitte kasutaja ID.
 
@@ -140,6 +147,7 @@ Grafana küsib InfluxDB-lt andmeid samamoodi nagu N6-s Prometheuselt. Praktikumi
     | tabel | table | ühte liiki mõõtmised, näiteks `kliima` |
     | silt | tag | mida mõõdeti, näiteks `ruum=serveriruum` |
     | väli | field | mõõdetud väärtus, näiteks `temperatuur=21.5` |
+    | seeria | series | sama tabeli ja sama sildiga read, graafikul üks joon |
     | reaprotokoll | line protocol | `tabel,silt väljad` |
     | säilitusaeg | retention period | kui kaua andmeid hoitakse |
 

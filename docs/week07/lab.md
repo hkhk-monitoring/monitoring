@@ -31,13 +31,14 @@ Täna lisad `proxmox1` Compose'i projekti aegrea andmebaasi InfluxDB 3. Kõigepe
     | tabel | table | ühte liiki mõõtmised, näiteks `kliima` |
     | silt | tag | mida mõõdeti, näiteks `ruum=serveriruum` |
     | väli | field | mõõdetud väärtus, näiteks `temperatuur=21.5` |
+    | seeria | series | sama tabeli ja sama sildiga read, graafikul üks joon |
     | reaprotokoll | line protocol | `tabel,silt väljad` |
     | säilitusaeg | retention period | kui kaua andmeid hoitakse |
     | token | token | salajane võti, millega InfluxDB lubab lugeda ja kirjutada |
 
 <figure markdown="span">
   ![Ilmateenistuse veebiserver internetis, sellelt loeb Telegraf proxmox1-s XML-i iga 10 minuti järel ja kirjutab InfluxDB-sse. Grafana küsib InfluxDB-lt andmeid. Hallilt lisaülesanne: proxmox2 ja proxmox3 saadavad sõnumi Mosquittole](../images/n07_topoloogia.svg)
-  <figcaption>Joonis 7.4. Praktikumi andmete teekond (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 7.5. Praktikumi andmete teekond (Talvik, 2026).</figcaption>
 </figure>
 
 Failid on näidatud tervikuna. Kui tuleb veateade, ava plokk, mis algab sõnaga **Kui**.
@@ -173,6 +174,8 @@ Kirjuta veel kaks rida: üks sama ruumiga ja teine `ruum=PH-301`. Tee siis päri
     ```sql
     SELECT ruum, avg(temperatuur) AS keskmine FROM kliima GROUP BY ruum
     ```
+
+    Kaks ruumi on kaks seeriat: graafikul oleks kaks joont.
 
 **Ennusta:** andmebaasi `seire` säilitusaeg on 30 päeva. Mis juhtub, kui kirjutad rea, mille aeg on 2022. aastast?
 
