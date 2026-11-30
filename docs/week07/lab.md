@@ -410,10 +410,7 @@ Tulemuse näed Classroom 50-s.
 
     Vali vorminguks **Table**, seadetes **Location mode: Coords**, laiuse ja pikkuse väljad ning värvi järgi temperatuur.
 
-??? example "2 · Ilmaandmed kolme aasta kohta"
-    Laadi andmebaasi `naidis` ka fail `bay-area-weather.lp`: kolme San Francisco lahe ääres oleva ilmajaama päevased andmed 2020–2022, temperatuur Fahrenheiti kraadides. Leia iga kuu keskmine temperatuur Celsiuse kraadides 2022. aastal. Kuu alguse annab funktsioon `date_trunc('month', time)` ja Celsiuse valem on `(F - 32) * 5 / 9`.
-
-??? example "3 · MQTT ja oma andurid"
+??? example "2 · MQTT ja oma andurid"
     Andurid saadavad sõnumi tavaliselt MQTT vahendajale, kust Telegraf selle loeb. Lisa Compose'i teenus `mosquitto` (image `eclipse-mosquitto:2`, port `1883:1883`, seadistusfailis read `listener 1883` ja `allow_anonymous true`) ja Telegrafile sisend ([MQTT Consumer](https://docs.influxdata.com/telegraf/v1/input-plugins/mqtt_consumer/)):
 
     ```toml
@@ -436,5 +433,5 @@ Tulemuse näed Classroom 50-s.
 
     Kontrolli tabelit `andur`. Kui andur peatub, uusi ridu ei tule: päring `SELECT masin, max(time) FROM andur GROUP BY masin` näitab, millal masin viimati saatis.
 
-??? example "4 · Explorer"
+??? example "3 · Explorer"
     InfluxDB 3 veebiliides on **Explorer** ([Install Explorer](https://docs.influxdata.com/influxdb3/explorer/install/)). Lisa see Compose'i teenusena, ühenda InfluxDB-ga ja käivita seal osa 5 päring.

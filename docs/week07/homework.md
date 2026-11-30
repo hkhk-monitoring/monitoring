@@ -2,53 +2,42 @@
 tags:
   - Kodutöö
   - Monitooring
-  - Telegraf
+  - InfluxDB
 ---
 
-# Kodutöö: üks agent, kaks teed
+# Kodutöö: ilm kolme aasta jooksul
 
-Praktikumis saatis Telegraf mõõdikud InfluxDB-sse. Telegraf oskab mõõdikud ka avaldada Prometheuse vormingus, nii et Prometheus saab neid küsida nagu node_exporterilt. Kodutöös lisad Telegrafile teise väljundi ja Prometheusele uue job'i. Kodutöö on boonus.
+Praktikumis olid näidisandmed ühe päeva kohta. Kodutöös laadid kolme aasta ilmaandmed ja leiad SQL-päringuga, kuidas temperatuur kuude kaupa muutub. Kodutöö on boonus. Tähtaja näed Classroom 50-s.
 
-Eeldus on praktikumi osad 4 ja 5: Telegraf töötab `proxmox2`-s ja `proxmox3`-s. Tähtaja näed Classroom 50-s.
+## Osa 1 · Andmed
 
-## Osa 1 · Teine väljund
-
-Väljundplugin [prometheus_client](https://docs.influxdata.com/telegraf/v1/output-plugins/prometheus_client/) avab pordi, kus on mõõdikud Prometheuse vormingus. Lisa faili `konf/telegraf.conf` plokk:
-
-```toml
-[[outputs.prometheus_client]]
-  listen = ":9273"
-```
-
-Lisa playbook'i `konf/telegraf.yml` ülesanne, mis avab tulemüüris pordi `9273/tcp`, nagu N5 playbook avas pordi 9100. Käivita playbook ja kontrolli:
+Fail `bay-area-weather.lp` on kolme San Francisco lahe ääres oleva ilmajaama päevased andmed aastatest 2020–2022 ([Sample data](https://docs.influxdata.com/influxdb3/core/reference/sample-data/)). Temperatuur on Fahrenheiti kraadides (`temp_avg`), jaama nimi on silt `location`. Laadi see andmebaasi `naidis` samamoodi nagu praktikumi osas 4:
 
 ```bash
-ssh proxmox2 "curl -s localhost:9273/metrics | grep ^mem_available"
+ssh proxmox1 'cd /tmp && curl -sSO https://docs.influxdata.com/downloads/bay-area-weather.lp'
+ssh proxmox1 '. ~/prometheus/saladus/influx.env && curl -sS -w "%{http_code}\n" -X POST "localhost:8181/api/v3/write_lp?db=naidis&precision=auto" -H "Authorization: Bearer $INFLUX_TOKEN" --data-binary @/tmp/bay-area-weather.lp'
 ```
 
-??? success "Oodatav tulemus"
-    Rida `mem_available{host="..."}` ja arv. Sama Telegraf saadab andmed InfluxDB-sse ja avaldab need pordil 9273.
+## Osa 2 · Päring
 
-## Osa 2 · Prometheus küsib Telegrafilt
+Kirjuta päring, mis näitab San Francisco iga kuu keskmise temperatuuri Celsiuse kraadides 2022. aastal, järjestatud kuu järgi, ühe komakohaga. Celsiuse valem on `(F - 32) * 5 / 9`, kuu alguse annab funktsioon `date_trunc('month', time)` ([Time and date functions](https://docs.influxdata.com/influxdb3/core/reference/sql/functions/time-and-date/)). Salvesta tulemus:
 
-Lisa faili `konf/config/prometheus.yml` job `telegraf`, mille target'id on `proxmox2` ja `proxmox3` port 9273. Kopeeri fail `proxmox1`-sse ja taaskäivita Prometheus nagu N5-s.
-
-Kontrolli Prometheuse lehel **Status → Target health**, et job `telegraf` on olekus `UP`. Kirjuta päring, mis näitab `mem_available` ja `node_memory_MemAvailable_bytes` samal graafikul.
+```bash
+ssh proxmox1 "~/prometheus/iq query --database naidis \"<sinu päring>\"" > logid/n7-kuud.txt
+```
 
 ## Osa 3 · Vastused
 
 Vasta failis `BOONUS.md`:
 
-1. Mis nime all on Telegrafi mälu mõõdik Prometheuses?
-2. Mis vahe on sildil `host` ja sildil `instance` sama masina kohta?
-3. Kumba teed valiksid 50 masinaga ettevõttes, kus Prometheus juba töötab, ja miks?
+1. Sinu päring.
+2. Milline kuu oli kõige soojem?
+3. Miks ei saanud neid andmeid kirjutada andmebaasi `seire`?
 
 ## Töö esitamine
 
-Repositooriumis on muudetud `telegraf.conf`, `telegraf.yml`, `prometheus.yml` ja vastused `BOONUS.md`-s.
-
 ```bash
-git add BOONUS.md konf
+git add BOONUS.md logid/n7-kuud.txt
 git commit -m "Praktikum 7: kodutöö"
 git push
 ```
