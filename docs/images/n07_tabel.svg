@@ -1,6 +1,6 @@
-<svg viewBox="0 0 800 380" xmlns="http://www.w3.org/2000/svg" font-family="Inter, -apple-system, sans-serif">
+<svg viewBox="0 0 800 350" xmlns="http://www.w3.org/2000/svg" font-family="Inter, -apple-system, sans-serif">
 <defs><marker id="aff8f00" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#ff8f00"/></marker><marker id="a00796b" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#00796b"/></marker><marker id="a546e7a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#546e7a"/></marker><marker id="a1565c0" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#1565c0"/></marker><marker id="ac62828" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#c62828"/></marker><marker id="ab0bec5" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#b0bec5"/></marker></defs>
-<rect width="800" height="380" fill="#ffffff"/>
+<rect width="800" height="350" fill="#ffffff"/>
 <text x="400.0" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#263238">Tabel ilm: aeg, silt ja väljad</text>
 <rect x="80" y="110" width="210" height="32" fill="#eceff1" stroke="#546e7a" stroke-width="2"/>
 <text x="185.0" y="131" text-anchor="middle" font-size="13" fill="#263238" font-weight="700" font-family="JetBrains Mono, Menlo, monospace">time</text>
@@ -48,9 +48,6 @@
 <text x="375" y="90" text-anchor="middle" font-size="11.5" fill="#546e7a" >sildi võti jaam</text>
 <text x="590" y="72" text-anchor="middle" font-size="14" fill="#00796b" font-weight="700" >väljad (fields)</text>
 <text x="590" y="90" text-anchor="middle" font-size="11.5" fill="#546e7a" >välja võtmed</text>
-<path d="M80,275 L80,285 L460,285 L460,275" stroke="#c62828" stroke-width="2" fill="none"/>
-<text x="270" y="305" text-anchor="middle" font-size="12.5" fill="#c62828" >primaarvõti: sildid + aeg, sama võtmega rida kirjutatakse üle</text>
-<path d="M375,275 L375,275" />
-<text x="375" y="335" text-anchor="middle" font-size="12" fill="#1565c0" >Tallinn-Harku, Tartu-Tõravere, Pärnu on sildi väärtused</text>
-<text x="500.0" y="355" text-anchor="middle" font-size="12" fill="#00796b" >0.8, 96.7 on välja väärtused, üks rida on üks punkt</text>
+<text x="375" y="305" text-anchor="middle" font-size="12" fill="#1565c0" >Tallinn-Harku, Tartu-Tõravere, Pärnu on sildi väärtused</text>
+<text x="500.0" y="325" text-anchor="middle" font-size="12" fill="#00796b" >0.8, 96.7 on välja väärtused, üks rida on üks punkt</text>
 </svg>

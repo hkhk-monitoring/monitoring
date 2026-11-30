@@ -7,87 +7,144 @@ tags:
 
 # Loeng: andurid saadavad andmed
 
-N5-s ja N6-s küsis Prometheus serveritelt mõõdikuid. Täna on andmed teistsugused: ilmajaamad ja andurid, mis saadavad väärtusi ise. Selliste andmete jaoks on aegrea andmebaas ja praktikumis kasutad InfluxDB-d.
+N5-s ja N6-s küsis Prometheus serveritelt mõõdikuid. Täna on andmed teistsugused: andurid ja ilmajaamad, mis saadavad väärtusi ise. Kogu loengu ja praktikumi läbiv näide on serveriruumi temperatuuriandur.
 
 ??? abstract "Õpiväljundid"
     Pärast loengut ja praktikumi oskad:
 
-    1. selgitada, mis on aegrida ja miks seda hoitakse aegrea andmebaasis;
-    2. selgitada, mis vahe on küsimisel (pull) ja saatmisel (push);
-    3. kirjeldada InfluxDB tabelit: aeg, silt ja väli;
-    4. lugeda ja kirjutada reaprotokolli rida ning selgitada säilitusaega.
+    1. selgitada, mis on aegrida ja milleks seda vaja on;
+    2. eristada, kas andmeid küsitakse (pull) või saadetakse (push);
+    3. kirjutada InfluxDB-sse ühe rea ja lugeda see SQL-päringuga tagasi;
+    4. selgitada, mis on silt ja väli;
+    5. teha Grafanas graafiku.
 
 ## 1. Aegrida
 
-**Aegrida** (time series) on väärtused koos ajaga. Serveriruumi andur mõõdab temperatuuri iga 10 sekundi järel ja iga mõõtmine on uus rida: 21,4 °C kell 10:00:00, 21,5 °C kell 10:00:10. Vanu ridu ei muudeta, uusi tuleb pidevalt juurde. Tekstis on kümnendmärk koma, andmebaasis ja koodis punkt (21.4).
+Mis temperatuur on serveriruumis praegu? Sellele vastab andur. Mis temperatuur oli eile öösel kell kolm? Sellele saab vastata ainult siis, kui kõik mõõtmised on alles hoitud.
 
-**Regulaarses** aegreas tuleb väärtus kindla intervalliga, näiteks andur iga 10 sekundi järel. Kui väärtus jääb tulemata, on midagi valesti. **Ebaregulaarses** aegreas tuleb väärtus sündmuse peale, näiteks ukse avamisel, ja paus on tavaline.
+Andur mõõdab temperatuuri iga 10 sekundi järel ja iga mõõtmine on uus rida:
+
+```text
+aeg        ruum         temperatuur
+10:00:00   serveriruum  21.4
+10:00:10   serveriruum  21.5
+10:00:20   serveriruum  21.5
+10:00:30   serveriruum  21.7
+```
+
+Selline väärtuste jada ajas on **aegrida** (time series). Vanu ridu ei muudeta, uusi tuleb pidevalt juurde. Aegrida näidatakse tavaliselt joongraafikuna, kus horisontaalteljel on aeg, nagu N6 Grafana paneelidel. Tekstis on kümnendmärk koma (21,4 °C), andmebaasis ja koodis punkt (21.4).
+
+Tavaline tabel, näiteks kasutajate tabel, hoiab praegust seisu: kui kasutaja muudab e-posti aadressi, muudetakse sama rida. Aegrea tabel hoiab ajalugu: uus väärtus on uus rida.
 
 <figure markdown="span">
-  ![Ülemine ajatelg: oranžid punktid iga 10 sekundi järel ühtlaste vahedega, silt regulaarne. Alumine ajatelg: hallid punktid ebaühtlaste vahedega, silt ebaregulaarne](../images/n07_regulaarne.svg)
-  <figcaption>Joonis 7.1. Regulaarne ja ebaregulaarne aegrida (Talvik, 2026).</figcaption>
+  ![Vasakul tavaline tabel kasutajad, iga kasutaja üks rida, e-posti muutmisel muudetakse sama rida. Paremal aegrea tabel kliima, serveriruumi temperatuur iga 10 sekundi järel uue reana](../images/n07_tabelid.svg)
+  <figcaption>Joonis 7.1. Tavaline tabel hoiab seisu, aegrea tabel hoiab ajalugu (Talvik, 2026).</figcaption>
 </figure>
+
+Andur saadab väärtuse kindla intervalliga. Sellist aegrida nimetatakse **regulaarseks** ja kui väärtus jääb tulemata, on midagi valesti. Ukse avamine või makse tuleb sündmuse peale, see on **ebaregulaarne** aegrida ja paus on tavaline.
+
+??? question "Kontrolli ennast"
+    Kumb sobib aegreaks: e-poe klientide aadressid või e-poe serveri vastuse aeg iga päringu kohta?
+
+    ??? success "Vastus"
+        Vastuse aeg: see on mõõtmine koos ajaga ja seda ei muudeta. Kliendi aadress on seis, mida muudetakse, kui klient kolib.
+
+Praktikumi osas 3 kirjutad serveriruumi temperatuuri ise ([praktikum, osa 3](lab.md#osa-3-uks-rida-kasitsi)).
 
 ## 2. Aegrea andmebaas
 
-Relatsiooniline andmebaas nagu PostgreSQL hoiab praegust seisu: kasutaja e-posti muutmisel muudetakse sama rida. **Aegrea andmebaas** (time series database) hoiab ajalugu: iga mõõtmine on uus rida ja ridu ainult lisatakse. See kirjutab kiiresti ka siis, kui ridu on miljoneid, ja vanad andmed kustutab ise. Prometheus on samuti aegrea andmebaas.
+**Aegrea andmebaas** (time series database) on tehtud just selliste andmete jaoks. Ridu ainult lisatakse ja neid saab kiiresti kirjutada ka siis, kui neid on miljoneid. Päringud on ajavahemiku kohta: keskmine eile öösel, maksimum viimase tunni jooksul. Prometheus on samuti aegrea andmebaas.
 
-<figure markdown="span">
-  ![Vasakul relatsiooniline tabel kasutajad, iga kasutaja üks rida, rida muudetakse. Paremal aegrea tabel kliima, iga 10 sekundi järel uus rida, vanu ridu ei muudeta](../images/n07_tabelid.svg)
-  <figcaption>Joonis 7.2. Relatsiooniline tabel hoiab seisu, aegrea tabel hoiab ajalugu (Talvik, 2026).</figcaption>
-</figure>
+Praktikumis kasutad **InfluxDB**-d. Selle juurde kuulub agent **Telegraf**, mis kogub andmeid ja saadab need andmebaasi, ning graafikud tulevad Grafanast. Seda komplekti nimetatakse **TIG**-iks: Telegraf, InfluxDB, Grafana. Praktikumis on InfluxDB 3, mille päringukeel on SQL. Internetis on palju vanemate versioonide juhendeid, mis ei tööta: vali juhendid, kus on InfluxDB 3 ja SQL ([InfluxDB 3 dokumentatsioon](https://docs.influxdata.com/influxdb3/core/)).
 
-**InfluxDB** on enim kasutatud aegrea andmebaas andurite ja seadmete andmete jaoks. Selle juurde kuulub agent **Telegraf**, mis kogub andmeid ja saadab need andmebaasi. Graafikuid näidatakse Grafanas, nagu N6-s. Praktikumis on InfluxDB 3, mille päringukeel on SQL. Internetis on palju InfluxDB 2 juhendeid, mille päringud (keel Flux) praktikumis ei tööta ([InfluxDB 3 dokumentatsioon](https://docs.influxdata.com/influxdb3/core/)).
+Praktikumi osas 2 käivitad InfluxDB ([praktikum, osa 2](lab.md#osa-2-influxdb)).
 
 ## 3. Küsimine ja saatmine
 
-Prometheuse mudelis alustab ühendust keskserver: see teab masinate loendit ja küsib igalt mõõdikuid. Seda nimetatakse **küsimiseks** (pull). InfluxDB mudelis alustab ühendust seade: see saadab väärtused ise andmebaasi aadressile. Seda nimetatakse **saatmiseks** (push).
+N5-s küsis Prometheus igalt masinalt mõõdikuid: ühendust alustas keskserver. Seda nimetatakse **küsimiseks** (pull). InfluxDB-s alustab ühendust seade: andur või Telegraf saadab väärtused ise andmebaasi. Seda nimetatakse **saatmiseks** (push).
 
 <figure markdown="span">
   ![Ülemine rida: Prometheus proxmox1-s küsib node_exporterilt proxmox2-s, nool keskserverist masina poole. Alumine rida: Telegraf proxmox2-s saadab mõõdikud InfluxDB-le proxmox1-s, nool masinast keskserveri poole](../images/n07_kaks_teed.svg)
-  <figcaption>Joonis 7.3. Sama mõõdik kahte teed pidi (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 7.2. Küsimine ja saatmine (Talvik, 2026).</figcaption>
 </figure>
 
-Saatmine sobib, kui seade on NAT-i või tulemüüri taga, töötab ainult aeg-ajalt või kui andmed on ebaregulaarsed. Vahe on ka rikke korral. Prometheus märkab vaikivat masinat ise, sest ta teab, keda küsida. InfluxDB ei tea, et seade peaks saatma: kui andur peatub, uusi ridu lihtsalt ei tule. Seda näeb viimase rea ajast.
+??? note "Tabel 7.1. Küsimine ja saatmine"
+    | | Küsimine (pull) | Saatmine (push) |
+    |---|---|---|
+    | näide | Prometheus | Telegraf ja InfluxDB |
+    | kes alustab ühendust | keskserver | seade |
+    | kui seade vaikib | Prometheus näeb viga (`up` on 0) | uusi ridu lihtsalt ei tule |
 
-## 4. Tabel: aeg, silt ja väli
+Saatmine sobib, kui seade on tulemüüri taga, töötab ainult aeg-ajalt või kui andmed tulevad sündmuse peale.
+
+Praktikumi osas 5 saadab Telegraf andmed InfluxDB-sse ([praktikum, osa 5](lab.md#osa-5-ilmajaamad)).
+
+## 4. Tabel, silt ja väli
 
 InfluxDB andmebaasis on tabelid. Tabelit ei pea ette looma, see tekib esimese kirjutatud reaga. Igas tabelis on kolme liiki veerge:
 
 - **aeg** (`time`) on mõõtmise hetk;
-- **silt** (tag) ütleb, mida mõõdeti, näiteks jaam või ruum, ja selle järgi otsitakse;
-- **väli** (field) on mõõdetud väärtus, näiteks temperatuur.
+- **silt** (tag) ütleb, mida mõõdeti, näiteks `ruum=serveriruum` või `jaam=Tallinn-Harku`;
+- **väli** (field) on mõõdetud väärtus, näiteks `temperatuur=21.5`.
 
 <figure markdown="span">
   ![Tabel ilm neljas veerus: time, jaam, temperatuur, niiskus. Veerg jaam on silt, veerud temperatuur ja niiskus on väljad](../images/n07_tabel.svg)
-  <figcaption>Joonis 7.4. Tabeli ilm veerud: aeg, silt ja väljad (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 7.3. Tabeli ilm veerud: aeg, silt ja väljad (Talvik, 2026).</figcaption>
 </figure>
 
-Sildiks pane see, mille väärtusi on vähe, näiteks jaamade nimed. Kasutaja ID või IP-aadress sildina teeb andmebaasi aeglaseks, sest iga väärtus on graafikul eraldi joon.
+Lihtne reegel: **silt** vastab küsimusele „kust või mille kohta see tuli?“, **väli** küsimusele „mis väärtus mõõdeti?“ ([Schema design](https://docs.influxdata.com/influxdb3/core/write-data/best-practices/schema-design/)).
+
+??? note "Tabel 7.2. Silt ja väli"
+    | | Silt | Väli |
+    |---|---|---|
+    | vastab küsimusele | kust, mille kohta | mis väärtus |
+    | näide | ruum, jaam, masin | temperatuur, niiskus |
+    | muutub | harva | iga mõõtmisega |
+    | kasutad | otsimiseks ja grupeerimiseks (`WHERE`, `GROUP BY`) | arvutamiseks (`avg`) |
+
+??? info "Loe juurde: kardinaalsus"
+    **Kardinaalsus** tähendab, mitu erinevat väärtust on veerus: ruume on paar, ilmajaamu 150, kasutajaid võib olla miljon. Aegrea andmebaas loeb iga erinevat sildi väärtust eraldi reaks graafikul. Prometheuses ning InfluxDB 1 ja 2 teeb väga suur arv erinevaid sildi väärtusi andmebaasi aeglaseks. InfluxDB 3 on selle probleemi suures osas lahendanud ([InfluxDB 3 architecture](https://www.influxdata.com/learn/architecture-overview-of-influxdb-3/)), aga hea silt on endiselt see, mille järgi otsid ja mille väärtusi on vähe, näiteks ruum või jaam, mitte kasutaja ID.
+
+Andmed saadetakse InfluxDB-le tekstireana. Selle kuju nimi on **reaprotokoll** (line protocol): tabel ja silt komaga, siis tühik ja väljad ([Line protocol](https://docs.influxdata.com/influxdb3/core/reference/line-protocol/)). Aja paneb InfluxDB ise, kui seda reas pole.
+
+```text
+kliima,ruum=serveriruum temperatuur=21.5,niiskus=40
+```
 
 ??? question "Kontrolli ennast"
     Andur saadab temperatuuri, aku pinge ja oma seerianumbri. Mis on silt ja mis on väli?
 
     ??? success "Vastus"
-        Seerianumber on silt: selle järgi otsitakse ja andureid on piiratud arv. Temperatuur ja aku pinge on väljad, need on mõõdetud väärtused.
+        Seerianumber on silt: selle järgi otsitakse ja andureid on vähe. Temperatuur ja aku pinge on väljad, need on mõõdetud väärtused.
 
-## 5. Reaprotokoll ja säilitusaeg
+Praktikumi osas 3 kirjutad just selle rea ja loed selle SQL-päringuga tagasi ([praktikum, osa 3](lab.md#osa-3-uks-rida-kasitsi)).
 
-Andmed saadetakse InfluxDB-le tekstina, üks rida iga mõõtmise kohta. Vormingu nimi on **reaprotokoll** (line protocol): tabel ja sildid komaga, tühik, väljad ning vajaduse korral tühik ja aeg ([Line protocol](https://docs.influxdata.com/influxdb3/core/reference/line-protocol/)).
+## 5. Säilitusaeg
 
-```text
-ilm,jaam=Tallinn-Harku temperatuur=0.8,niiskus=96.7
-```
+Aegrida kasvab kogu aeg. **Säilitusaeg** (retention period) ütleb, kui kaua andmeid hoitakse, ja see määratakse andmebaasi loomisel, näiteks 30 päeva. Vanemad andmed kustuvad ise ja vanemaid ridu andmebaas vastu ei võta. Serveri mõõdikuid hoitakse tavaliselt mõni nädal, tööstuse andurite andmeid aastaid.
 
-Kui aeg puudub, paneb InfluxDB vastuvõtmise hetke. Praktikumis kirjutad esimese rea käsitsi `curl`-iga, hiljem teeb sama Telegraf.
+Praktikumi osa 3 lõpus proovid kirjutada vana rida ja osas 4 lood näidisandmete jaoks andmebaasi ilma säilitusajata ([praktikum, osa 4](lab.md#osa-4-naidisandmed)).
 
-**Säilitusaeg** (retention period) määratakse andmebaasi loomisel, näiteks 30 päeva. Vanemad andmed kustuvad ise ja vanemaid ridu andmebaas vastu ei võta. Andurite andmeid hoitakse sageli aastaid, serveri mõõdikuid mõni nädal.
+## 6. Telegraf ja Grafana
+
+**Telegraf** loeb andmeid kindla intervalliga ja saadab need InfluxDB-sse. Praktikumis loeb see Ilmateenistuse ilmajaamade vaatlusi iga 10 minuti järel. Ilmajaamad uuendavad vaatlusi aga kord tunnis ja sama ajaga rida kirjutatakse üle, seega on graafikul punkt kord tunnis.
+
+Grafana küsib InfluxDB-lt andmeid samamoodi nagu N6-s Prometheuselt. Praktikumis koostad päringu klikkides ja näed kahe ilmajaama temperatuuri samal graafikul ([praktikum, osa 6](lab.md#osa-6-grafana)).
 
 ??? abstract "Kokkuvõte"
-    | Mõiste | Lühidalt |
-    |---|---|
-    | aegrida | väärtused koos ajaga, regulaarne või ebaregulaarne |
-    | aegrea andmebaas | ridu ainult lisatakse, vanad kustuvad säilitusaja järel |
-    | küsimine ja saatmine | Prometheus küsib, seade saadab InfluxDB-le ise |
-    | silt ja väli | silt ütleb, mida mõõdeti, väli on mõõdetud väärtus |
-    | reaprotokoll | `tabel,sildid väljad aeg` |
+    | Mõiste | Inglise keeles | Tähendus |
+    |---|---|---|
+    | aegrida | time series | väärtused koos ajaga, ridu ainult lisatakse |
+    | aegrea andmebaas | time series database | hoiab aegridu, näiteks InfluxDB ja Prometheus |
+    | küsimine, saatmine | pull, push | Prometheus küsib, andur ja Telegraf saadavad |
+    | tabel | table | ühte liiki mõõtmised, näiteks `kliima` |
+    | silt | tag | mida mõõdeti, näiteks `ruum=serveriruum` |
+    | väli | field | mõõdetud väärtus, näiteks `temperatuur=21.5` |
+    | reaprotokoll | line protocol | `tabel,silt väljad` |
+    | säilitusaeg | retention period | kui kaua andmeid hoitakse |
+
+    Praktikumis vastad nendele küsimustele:
+
+    1. Mis juhtub, kui kirjutad 2022. aasta rea andmebaasi, mille säilitusaeg on 30 päeva?
+    2. Kumb on ilmajaamade andmetes silt ja kumb väli: jaama nimi või temperatuur?
+    3. Kas Telegraf küsib andmeid või saadab neid? Kes alustab ühendust?
