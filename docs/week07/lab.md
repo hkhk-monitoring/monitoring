@@ -7,9 +7,9 @@ tags:
   - Praktikum
 ---
 
-# Praktikum: teine kogumistee
+# Praktikum: agent saadab mõõdikud
 
-N6-s töötasid `proxmox1`-s Prometheus ja Grafana. Täna lisad samasse Compose'i projekti InfluxDB 3 ja paigaldad Ansible'iga `proxmox2`-sse ja `proxmox3`-sse Telegrafi, mis saadab mõõdikud InfluxDB-sse. Lõpus on Grafanas sama masina mälu kahest allikast kõrvuti.
+N6-s töötasid `proxmox1`-s Prometheus ja Grafana. Täna lisad samasse Compose'i projekti InfluxDB 3 ja paigaldad Ansible'iga `proxmox2`-sse ja `proxmox3`-sse Telegrafi, mis saadab mõõdikud InfluxDB-sse. Lõpus on Grafanas sama masina mälu kahest allikast kõrvuti. Telegraf, InfluxDB ja Grafana koos on komplekt, mida nimetatakse TIG-iks.
 
 Viimases osas peatad ühes masinas nii node_exporteri kui ka Telegrafi ja võrdled, kuidas kumbki süsteem seda näitab.
 
@@ -30,7 +30,7 @@ Esimesed failid on näidatud tervikuna, järgmised kirjutad nõuete järgi ise. 
 
 Kasutatavad versioonid on InfluxDB 3.12.3 Core ja Telegraf 1.40. Prometheus ja Grafana jäävad N6 versioonidele.
 
-Ava Classroom 50 link ([Praktikum 7 - Teine kogumistee](https://classroom50.org/hkhk-monitoring/it24-monitooring/assignments)) ja klooni oma repositoorium:
+Ava Classroom 50 link ([Praktikum 7 - Agent saadab mõõdikud](https://classroom50.org/hkhk-monitoring/it24-monitooring/assignments)) ja klooni oma repositoorium:
 
 ```bash
 git clone <sinu-repo-URL>
@@ -233,7 +233,7 @@ Loo fail `konf/telegraf.conf`. Nõuded:
 - sisendplugin `inputs.disk`, ainult juurfailisüsteem (`mount_points = ["/"]`).
 
 ??? tip "Vihje"
-    Loengu osa 2 näites on `[agent]`, `[[inputs.mem]]` ja `[[outputs.influxdb_v3]]`. Plugina võtmed on dokumentatsioonis: [cpu](https://docs.influxdata.com/telegraf/v1/input-plugins/cpu/), [disk](https://docs.influxdata.com/telegraf/v1/input-plugins/disk/). Muutujad on jutumärkides.
+    Loengu osa 3 näites on `[agent]`, `[[inputs.mem]]` ja `[[outputs.influxdb_v3]]`. Plugina võtmed on dokumentatsioonis: [cpu](https://docs.influxdata.com/telegraf/v1/input-plugins/cpu/), [disk](https://docs.influxdata.com/telegraf/v1/input-plugins/disk/). Muutujad on jutumärkides.
 
 ??? example "Näidislahendus: `konf/telegraf.conf`"
     ```toml
@@ -382,7 +382,7 @@ cat logid/n7-mem.txt
 ```
 
 ??? tip "Vihje"
-    Loengu osas 4 on sama päring.
+    Loengu osas 5 on sama päring.
 
 ??? success "Oodatav tulemus"
     Kaks rida, kummagi masina hostinimi ja arv.
@@ -519,7 +519,7 @@ Repositooriumis on Compose'i projekt, Telegrafi seadistus, playbook, Grafana and
 ```bash
 grep -rl "apiv3_" . --exclude-dir=.git || echo "tokenit pole"
 git add README.md konf logid
-git commit -m "Praktikum 7: teine kogumistee"
+git commit -m "Praktikum 7: agent saadab mõõdikud"
 git push
 ```
 
@@ -538,3 +538,10 @@ Tulemuse näed Classroom 50-s.
 
 ??? example "4 · Alarm vaikivale masinale"
     Tee Grafanas alarmireegel andmeallikaga **InfluxDB** ([Grafana Alerting](https://grafana.com/docs/grafana/latest/alerting/)), mis kontrollib iga masina viimast mõõtmist. Seadista olek **No data** nii, et see annab teate. Peata `proxmox3` Telegraf ja vaata, millal reegel muutub.
+
+??? example "5 · Explorer"
+    InfluxDB 3 veebiliides on **Explorer** ([InfluxDB 3 Explorer](https://docs.influxdata.com/influxdb3/explorer/)). Leia paigaldusjuhendist ([Install Explorer](https://docs.influxdata.com/influxdb3/explorer/install/)), kuidas see Dockeris käivitada, ja lisa see teenusena faili `konf/compose.yaml`. Ühenda Explorer InfluxDB-ga (aadress `http://influxdb3:8181`, token, andmebaas `seire`) ja käivita seal osa 5 päring. Võrdle Grafanaga: mida saab Exploreris teha, mida Grafanas ei saa?
+
+??? example "6 · Processing Engine"
+    InfluxDB 3 saab käivitada Pythoni pluginaid andmebaasi sees ([Processing Engine](https://docs.influxdata.com/influxdb3/core/plugins/)). Vali InfluxData [pluginate kogust](https://github.com/influxdata/influxdb3_plugins) tihendamise (downsampling) plugin. Seadista trigger ajakavaga ([create trigger](https://docs.influxdata.com/influxdb3/core/reference/cli/influxdb3/create/trigger/)), mis kirjutab tabeli `mem` minutikeskmised andmebaasi `seire_minut`. Kontrolli SQL-iga, mitu rida on mõlemas tabelis 10 minuti kohta.
+
