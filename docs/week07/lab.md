@@ -75,7 +75,7 @@ InfluxDB ja Telegraf vajavad kokku umbes 250 MB mälu. Kontrolli, et `proxmox1`-
 
 ### 2.1 Teenus
 
-Taust: [loengu osa 2](lecture.md#2-aegrea-andmebaas). Selles sammus käivitad aegrea andmebaasi. Lisa faili `konf/compose.yaml` teenus `influxdb3` ([Install InfluxDB 3 Core](https://docs.influxdata.com/influxdb3/core/install/)):
+Taust: [loengu osa 2](lecture.md#2-aegrea-andmebaas). Osa lõpuks töötab InfluxDB ja sul on token. Selles sammus käivitad aegrea andmebaasi. Lisa faili `konf/compose.yaml` teenus `influxdb3` ([Install InfluxDB 3 Core](https://docs.influxdata.com/influxdb3/core/install/)):
 
 ???+ example "Failiosa: teenus influxdb3"
     ```yaml
@@ -144,6 +144,15 @@ ssh proxmox1 "chmod +x ~/prometheus/iq && ~/prometheus/iq show databases"
 ??? success "Oodatav tulemus"
     Tabel, kus on üks rida `_internal`. Sinu andmebaasi veel ei ole.
 
+**Ennusta:** mis juhtub, kui küsid sama ilma tokenita?
+
+```bash
+ssh proxmox1 "cd ~/prometheus && docker compose exec -T influxdb3 influxdb3 show databases"
+```
+
+??? success "Oodatav tulemus"
+    Veateade, et päring ei ole lubatud (`401` või `Unauthorized`). Ilma tokenita InfluxDB ei vasta.
+
 ### 2.3 Andmebaas
 
 Taust: [loengu osa 5](lecture.md#5-sailitusaeg). Loo andmebaas `seire`, kus andmeid hoitakse 30 päeva. Seda nimetatakse **säilitusajaks**: vanemad andmed kustuvad ise.
@@ -154,7 +163,7 @@ ssh proxmox1 "~/prometheus/iq create database --retention-period 30d seire"
 
 ## Osa 3 · Üks rida käsitsi
 
-Taust: [loengu osad 1 ja 4](lecture.md#4-tabel-silt-ja-vali). See on praktikumi kõige tähtsam samm: näed, mis kujul andmed aegrea andmebaasi jõuavad. Kirjuta serveriruumi temperatuur ja niiskus ühe reana. Tabelit `kliima` ei pea ette looma, see tekib esimese reaga:
+Taust: [loengu osad 1 ja 4](lecture.md#4-tabel-silt-ja-vali). Osa lõpuks oled kirjutanud ühe rea ja saanud selle tagasi. See on praktikumi kõige tähtsam samm: näed, mis kujul andmed aegrea andmebaasi jõuavad. Kirjuta serveriruumi temperatuur ja niiskus ühe reana. Tabelit `kliima` ei pea ette looma, see tekib esimese reaga:
 
 ```bash
 ssh proxmox1 "~/prometheus/iq write --database seire 'kliima,ruum=serveriruum temperatuur=21.5,niiskus=40'"
@@ -189,7 +198,7 @@ ssh proxmox1 "~/prometheus/iq write --database seire 'kliima,ruum=serveriruum te
 
 ## Osa 4 · Näidisandmed
 
-Taust: [loengu osa 5](lecture.md#5-sailitusaeg). Selles sammus näed, mida aegrea andmebaas annab, kui andmeid on rohkem. InfluxData pakub näidisandmeid reaprotokolli failidena ([Sample data](https://docs.influxdata.com/influxdb3/core/reference/sample-data/)). Fail `home-sensor-data.lp` on kodu andurite andmed ühe päeva kohta: köögi ja elutoa temperatuur (`temp`), niiskus (`hum`) ja vingugaasi tase (`co`) iga tunni järel.
+Taust: [loengu osa 5](lecture.md#5-sailitusaeg). Osa lõpuks tead, millal köögis oli vingugaasi tase kõige kõrgem. InfluxData pakub näidisandmeid reaprotokolli failidena ([Sample data](https://docs.influxdata.com/influxdb3/core/reference/sample-data/)). Fail `home-sensor-data.lp` on kodu andurite andmed ühe päeva kohta: köögi ja elutoa temperatuur (`temp`), niiskus (`hum`) ja vingugaasi tase (`co`) iga tunni järel.
 
 Andmed on 2022. aastast, seega loo nende jaoks andmebaas `naidis`, kus säilitusaega ei ole. Siis laadi fail `proxmox1`-sse ja saada see InfluxDB-le:
 
@@ -221,7 +230,7 @@ Teine päring kirjuta ise: iga ruumi keskmine temperatuur kogu päeva kohta.
 
 ## Osa 5 · Ilmajaamad
 
-Taust: [loengu osad 3 ja 6](lecture.md#6-telegraf-ja-grafana). Siiani kirjutasid andmeid ise. Nüüd teeb seda agent: **Telegraf** loeb andmeid ja saadab need InfluxDB-sse. Keskkonnaagentuur avaldab Eesti ilmajaamade vaatlused XML-failina ([Ilmateenistuse avaandmed](https://www.ilmateenistus.ee/teenused/ilmainfo/eesti-vaatlusandmed-xml/)) ja Telegraf loeb seda iga 10 minuti järel.
+Taust: [loengu osad 3 ja 6](lecture.md#6-telegraf-ja-grafana). Osa lõpuks kirjutab Telegraf tabelisse `ilm` Eesti ilmajaamade vaatlusi. Siiani kirjutasid andmeid ise, nüüd teeb seda agent: **Telegraf** loeb andmeid ja saadab need InfluxDB-sse. Keskkonnaagentuur avaldab Eesti ilmajaamade vaatlused XML-failina ([Ilmateenistuse avaandmed](https://www.ilmateenistus.ee/teenused/ilmainfo/eesti-vaatlusandmed-xml/)) ja Telegraf loeb seda iga 10 minuti järel.
 
 Loo fail `konf/telegraf/telegraf.conf`:
 
@@ -295,7 +304,7 @@ cat logid/n7-ilm.txt
 
 ## Osa 6 · Grafana
 
-Taust: [loengu osa 6](lecture.md#6-telegraf-ja-grafana). Viimases sammus näed andmeid graafikul, nagu N6-s Prometheuse andmeid. Grafana vajab InfluxDB lugemiseks sama tokenit. Lisa failis `konf/compose.yaml` teenusele `grafana` rida:
+Taust: [loengu osa 6](lecture.md#6-telegraf-ja-grafana). Osa lõpuks on Grafanas graafik kahe ilmajaama temperatuuriga, nagu N6-s Prometheuse andmed. Grafana vajab InfluxDB lugemiseks sama tokenit. Lisa failis `konf/compose.yaml` teenusele `grafana` rida:
 
 ```yaml
     env_file: ./saladus/influx.env
@@ -340,10 +349,12 @@ Tee uus töölaud `N7` ja paneel `Temperatuur`. Andmeallikas on **InfluxDB**, p�
 2. **SELECT**: `field(temperatuur)` ja `mean()`;
 3. paremal **Standard options → Unit**: **Celsius (°C)**.
 
-Lisa teine päring (**Add query**) jaamaga `Tartu-Tõravere`. Salvesta töölaud.
+Lisa teine päring (**Add query**) jaamaga, mille valid ise, näiteks oma kodukoha lähedal. Jaamade nimed näed osa 5 päringust või **WHERE** valikust. Salvesta töölaud.
+
+**Ennusta:** mitu joont tuleb, kui lisad kolmanda jaama?
 
 ??? success "Oodatav tulemus"
-    Paneelil on kaks joont. Ilmajaamad mõõdavad kord tunnis, seega on alguses kummalgi joonel üks punkt ja graafik täieneb iga tunniga.
+    Paneelil on kaks joont, iga jaam on oma seeria. Kolmas jaam annaks kolmanda joone. Ilmajaamad mõõdavad kord tunnis, seega on alguses kummalgi joonel üks punkt ja graafik täieneb iga tunniga.
 
 ## Osa 7 · Kokkuvõte
 
