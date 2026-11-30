@@ -1,0 +1,56 @@
+<svg viewBox="0 0 900 340" xmlns="http://www.w3.org/2000/svg" font-family="Inter, -apple-system, sans-serif">
+<defs><marker id="aff8f00" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#ff8f00"/></marker><marker id="a00796b" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#00796b"/></marker><marker id="a546e7a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#546e7a"/></marker><marker id="a1565c0" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#1565c0"/></marker><marker id="ac62828" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#c62828"/></marker></defs>
+<rect width="900" height="340" fill="#ffffff"/>
+<text x="450.0" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#263238">Regulaarne ja ebaregulaarne aegrida</text>
+<text x="40" y="70" text-anchor="start" font-size="15" fill="#ff8f00" font-weight="700" >Regulaarne</text>
+<text x="40" y="88" text-anchor="start" font-size="12" fill="#546e7a" >näiteks andur iga 10 s, serveri mõõdik</text>
+<line x1="60" y1="130" x2="860" y2="130" stroke="#90a4ae" stroke-width="2"/>
+<line x1="60.0" y1="125" x2="60.0" y2="135" stroke="#90a4ae"/>
+<text x="60.0" y="152" text-anchor="middle" font-size="11" fill="#546e7a" >10:00:00</text>
+<line x1="255.0" y1="125" x2="255.0" y2="135" stroke="#90a4ae"/>
+<text x="255.0" y="152" text-anchor="middle" font-size="11" fill="#546e7a" >10:00:30</text>
+<line x1="450.0" y1="125" x2="450.0" y2="135" stroke="#90a4ae"/>
+<text x="450.0" y="152" text-anchor="middle" font-size="11" fill="#546e7a" >10:01:00</text>
+<line x1="645.0" y1="125" x2="645.0" y2="135" stroke="#90a4ae"/>
+<text x="645.0" y="152" text-anchor="middle" font-size="11" fill="#546e7a" >10:01:30</text>
+<line x1="840.0" y1="125" x2="840.0" y2="135" stroke="#90a4ae"/>
+<text x="840.0" y="152" text-anchor="middle" font-size="11" fill="#546e7a" >10:02:00</text>
+<line x1="60.0" y1="130" x2="60.0" y2="108" stroke="#ff8f00" stroke-width="2"/><circle cx="60.0" cy="105" r="6" fill="#fff" stroke="#ff8f00" stroke-width="2.5"/>
+<line x1="125.0" y1="130" x2="125.0" y2="108" stroke="#ff8f00" stroke-width="2"/><circle cx="125.0" cy="105" r="6" fill="#fff" stroke="#ff8f00" stroke-width="2.5"/>
+<line x1="190.0" y1="130" x2="190.0" y2="108" stroke="#ff8f00" stroke-width="2"/><circle cx="190.0" cy="105" r="6" fill="#fff" stroke="#ff8f00" stroke-width="2.5"/>
+<line x1="255.0" y1="130" x2="255.0" y2="108" stroke="#ff8f00" stroke-width="2"/><circle cx="255.0" cy="105" r="6" fill="#fff" stroke="#ff8f00" stroke-width="2.5"/>
+<line x1="320.0" y1="130" x2="320.0" y2="108" stroke="#ff8f00" stroke-width="2"/><circle cx="320.0" cy="105" r="6" fill="#fff" stroke="#ff8f00" stroke-width="2.5"/>
+<line x1="385.0" y1="130" x2="385.0" y2="108" stroke="#ff8f00" stroke-width="2"/><circle cx="385.0" cy="105" r="6" fill="#fff" stroke="#ff8f00" stroke-width="2.5"/>
+<line x1="450.0" y1="130" x2="450.0" y2="108" stroke="#ff8f00" stroke-width="2"/><circle cx="450.0" cy="105" r="6" fill="#fff" stroke="#ff8f00" stroke-width="2.5"/>
+<line x1="515.0" y1="130" x2="515.0" y2="108" stroke="#ff8f00" stroke-width="2"/><circle cx="515.0" cy="105" r="6" fill="#fff" stroke="#ff8f00" stroke-width="2.5"/>
+<line x1="580.0" y1="130" x2="580.0" y2="108" stroke="#ff8f00" stroke-width="2"/><circle cx="580.0" cy="105" r="6" fill="#fff" stroke="#ff8f00" stroke-width="2.5"/>
+<line x1="645.0" y1="130" x2="645.0" y2="108" stroke="#ff8f00" stroke-width="2"/><circle cx="645.0" cy="105" r="6" fill="#fff" stroke="#ff8f00" stroke-width="2.5"/>
+<line x1="710.0" y1="130" x2="710.0" y2="108" stroke="#ff8f00" stroke-width="2"/><circle cx="710.0" cy="105" r="6" fill="#fff" stroke="#ff8f00" stroke-width="2.5"/>
+<line x1="775.0" y1="130" x2="775.0" y2="108" stroke="#ff8f00" stroke-width="2"/><circle cx="775.0" cy="105" r="6" fill="#fff" stroke="#ff8f00" stroke-width="2.5"/>
+<line x1="840.0" y1="130" x2="840.0" y2="108" stroke="#ff8f00" stroke-width="2"/><circle cx="840.0" cy="105" r="6" fill="#fff" stroke="#ff8f00" stroke-width="2.5"/>
+<text x="40" y="190" text-anchor="start" font-size="15" fill="#455a64" font-weight="700" >Ebaregulaarne</text>
+<text x="40" y="208" text-anchor="start" font-size="12" fill="#546e7a" >näiteks ukse avamine, tellimus, klõps</text>
+<line x1="60" y1="250" x2="860" y2="250" stroke="#90a4ae" stroke-width="2"/>
+<line x1="60.0" y1="245" x2="60.0" y2="255" stroke="#90a4ae"/>
+<text x="60.0" y="272" text-anchor="middle" font-size="11" fill="#546e7a" >10:00:00</text>
+<line x1="255.0" y1="245" x2="255.0" y2="255" stroke="#90a4ae"/>
+<text x="255.0" y="272" text-anchor="middle" font-size="11" fill="#546e7a" >10:00:30</text>
+<line x1="450.0" y1="245" x2="450.0" y2="255" stroke="#90a4ae"/>
+<text x="450.0" y="272" text-anchor="middle" font-size="11" fill="#546e7a" >10:01:00</text>
+<line x1="645.0" y1="245" x2="645.0" y2="255" stroke="#90a4ae"/>
+<text x="645.0" y="272" text-anchor="middle" font-size="11" fill="#546e7a" >10:01:30</text>
+<line x1="840.0" y1="245" x2="840.0" y2="255" stroke="#90a4ae"/>
+<text x="840.0" y="272" text-anchor="middle" font-size="11" fill="#546e7a" >10:02:00</text>
+<line x1="79.5" y1="250" x2="79.5" y2="228" stroke="#78909c" stroke-width="2"/><circle cx="79.5" cy="225" r="6" fill="#78909c" stroke="#78909c" stroke-width="2.5"/>
+<line x1="92.5" y1="250" x2="92.5" y2="228" stroke="#78909c" stroke-width="2"/><circle cx="92.5" cy="225" r="6" fill="#78909c" stroke="#78909c" stroke-width="2.5"/>
+<line x1="99.0" y1="250" x2="99.0" y2="228" stroke="#78909c" stroke-width="2"/><circle cx="99.0" cy="225" r="6" fill="#78909c" stroke="#78909c" stroke-width="2.5"/>
+<line x1="261.5" y1="250" x2="261.5" y2="228" stroke="#78909c" stroke-width="2"/><circle cx="261.5" cy="225" r="6" fill="#78909c" stroke="#78909c" stroke-width="2.5"/>
+<line x1="274.5" y1="250" x2="274.5" y2="228" stroke="#78909c" stroke-width="2"/><circle cx="274.5" cy="225" r="6" fill="#78909c" stroke="#78909c" stroke-width="2.5"/>
+<line x1="437.0" y1="250" x2="437.0" y2="228" stroke="#78909c" stroke-width="2"/><circle cx="437.0" cy="225" r="6" fill="#78909c" stroke="#78909c" stroke-width="2.5"/>
+<line x1="443.5" y1="250" x2="443.5" y2="228" stroke="#78909c" stroke-width="2"/><circle cx="443.5" cy="225" r="6" fill="#78909c" stroke="#78909c" stroke-width="2.5"/>
+<line x1="450.0" y1="250" x2="450.0" y2="228" stroke="#78909c" stroke-width="2"/><circle cx="450.0" cy="225" r="6" fill="#78909c" stroke="#78909c" stroke-width="2.5"/>
+<line x1="463.00000000000006" y1="250" x2="463.00000000000006" y2="228" stroke="#78909c" stroke-width="2"/><circle cx="463.00000000000006" cy="225" r="6" fill="#78909c" stroke="#78909c" stroke-width="2.5"/>
+<line x1="671.0" y1="250" x2="671.0" y2="228" stroke="#78909c" stroke-width="2"/><circle cx="671.0" cy="225" r="6" fill="#78909c" stroke="#78909c" stroke-width="2.5"/>
+<line x1="827.0" y1="250" x2="827.0" y2="228" stroke="#78909c" stroke-width="2"/><circle cx="827.0" cy="225" r="6" fill="#78909c" stroke="#78909c" stroke-width="2.5"/>
+<text x="450" y="320" text-anchor="middle" font-size="13" fill="#00796b" >Regulaarses reas on puuduv punkt märk probleemist, ebaregulaarses reas on paus tavaline.</text>
+</svg>

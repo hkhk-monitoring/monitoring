@@ -1,0 +1,30 @@
+<svg viewBox="0 0 900 350" xmlns="http://www.w3.org/2000/svg" font-family="Inter, -apple-system, sans-serif">
+<defs><marker id="aff8f00" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#ff8f00"/></marker><marker id="a00796b" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#00796b"/></marker><marker id="a546e7a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#546e7a"/></marker><marker id="a1565c0" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#1565c0"/></marker><marker id="ac62828" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#c62828"/></marker></defs>
+<rect width="900" height="350" fill="#ffffff"/>
+<text x="450.0" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#263238">Kaks seeriat, kaks joont</text>
+<line x1="90" y1="300" x2="680" y2="300" stroke="#263238" stroke-width="1.5"/>
+<line x1="90" y1="300" x2="90" y2="70" stroke="#263238" stroke-width="1.5"/>
+<text x="385" y="330" text-anchor="middle" font-size="12" fill="#455a64" >aeg</text>
+<text x="50" y="185" text-anchor="middle" font-size="12" fill="#455a64" transform="rotate(-90 50 185)">temperatuur, °C</text>
+<line x1="86" y1="300" x2="680" y2="300" stroke="#eceff1"/>
+<text x="80" y="304" text-anchor="end" font-size="11" fill="#546e7a" >20</text>
+<line x1="86" y1="258" x2="680" y2="258" stroke="#eceff1"/>
+<text x="80" y="262" text-anchor="end" font-size="11" fill="#546e7a" >21</text>
+<line x1="86" y1="216" x2="680" y2="216" stroke="#eceff1"/>
+<text x="80" y="220" text-anchor="end" font-size="11" fill="#546e7a" >22</text>
+<line x1="86" y1="174" x2="680" y2="174" stroke="#eceff1"/>
+<text x="80" y="178" text-anchor="end" font-size="11" fill="#546e7a" >23</text>
+<line x1="86" y1="132" x2="680" y2="132" stroke="#eceff1"/>
+<text x="80" y="136" text-anchor="end" font-size="11" fill="#546e7a" >24</text>
+<line x1="86" y1="90" x2="680" y2="90" stroke="#eceff1"/>
+<text x="80" y="94" text-anchor="end" font-size="11" fill="#546e7a" >25</text>
+<polyline points="100,224 114,222 129,226 144,223 158,219 172,232 187,247 202,237 216,244 230,252 245,237 260,238 274,228 288,229 303,225 318,235 332,231 346,220 361,219 376,212 390,207 404,220 419,212 434,210 448,216 462,229 477,219 492,219 506,213 520,202 535,196 550,183 564,186 578,237 593,239 608,226 622,215 636,227 651,237 666,246" fill="none" stroke="#1565c0" stroke-width="2.5"/>
+<polyline points="100,160 114,162 129,158 144,164 158,164 172,167 187,172 202,169 216,167 230,155 245,150 260,137 274,195 288,181 303,176 318,185 332,175 346,161 361,149 376,147 390,141 404,149 419,140 434,138 448,144 462,157 477,146 492,195 506,207 520,198 535,201 550,211 564,153 578,145 593,195 608,208 622,205 636,153 651,147 666,152" fill="none" stroke="#ff8f00" stroke-width="2.5"/>
+<rect x="700" y="110" width="190" height="140" rx="8" fill="#fafafa" stroke="#cfd8dc"/>
+<line x1="715" y1="140" x2="745" y2="140" stroke="#1565c0" stroke-width="3"/>
+<text x="752" y="144" text-anchor="start" font-size="11.5" fill="#263238" font-family="JetBrains Mono, Menlo, monospace">andur,seade=proxmox2</text>
+<line x1="715" y1="175" x2="745" y2="175" stroke="#ff8f00" stroke-width="3"/>
+<text x="752" y="179" text-anchor="start" font-size="11.5" fill="#263238" font-family="JetBrains Mono, Menlo, monospace">andur,seade=proxmox3</text>
+<text x="795" y="212" text-anchor="middle" font-size="12" fill="#546e7a" >iga siltide kogum</text>
+<text x="795" y="230" text-anchor="middle" font-size="12" fill="#546e7a" >= üks seeria = üks joon</text>
+</svg>

@@ -1,0 +1,17 @@
+<svg viewBox="0 0 900 390" xmlns="http://www.w3.org/2000/svg" font-family="Inter, -apple-system, sans-serif">
+<defs><marker id="aff8f00" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#ff8f00"/></marker><marker id="a00796b" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#00796b"/></marker><marker id="a546e7a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#546e7a"/></marker><marker id="a1565c0" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#1565c0"/></marker><marker id="ac62828" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#c62828"/></marker></defs>
+<rect width="900" height="390" fill="#ffffff"/>
+<text x="450.0" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#263238">Silt või väli</text>
+<rect x="300" y="60" width="300" height="60" rx="9" fill="#fff8e1" stroke="#ff8f00" stroke-width="2"/><text x="450.0" y="86.0" text-anchor="middle" font-size="14" font-weight="700"  fill="#263238">Kas selle järgi otsitakse</text><text x="450.0" y="104.0" text-anchor="middle" font-size="11.5"   fill="#546e7a">või grupeeritakse?</text>
+<rect x="300" y="180" width="300" height="60" rx="9" fill="#fff8e1" stroke="#ff8f00" stroke-width="2"/><text x="450.0" y="206.0" text-anchor="middle" font-size="14" font-weight="700"  fill="#263238">Kas erinevaid väärtusi</text><text x="450.0" y="224.0" text-anchor="middle" font-size="11.5"   fill="#546e7a">on vähe (kümneid, sadu)?</text>
+<rect x="120" y="300" width="220" height="60" rx="9" fill="#e3f2fd" stroke="#1565c0" stroke-width="2"/><text x="230.0" y="326.0" text-anchor="middle" font-size="16" font-weight="700"  fill="#263238">SILT</text><text x="230.0" y="344.0" text-anchor="middle" font-size="11.5"  font-family="JetBrains Mono, Menlo, monospace" fill="#455a64">jaam, seade, ruum</text>
+<rect x="560" y="300" width="220" height="60" rx="9" fill="#e0f2f1" stroke="#00796b" stroke-width="2"/><text x="670.0" y="326.0" text-anchor="middle" font-size="16" font-weight="700"  fill="#263238">VÄLI</text><text x="670.0" y="344.0" text-anchor="middle" font-size="11.5"  font-family="JetBrains Mono, Menlo, monospace" fill="#455a64">temperatuur, kasutaja ID</text>
+<line x1="450" y1="122" x2="450" y2="176" stroke="#546e7a" stroke-width="2.5" marker-end="url(#a546e7a)"/>
+<text x="465" y="155" text-anchor="start" font-size="12" fill="#263238" font-weight="700" >jah</text>
+<line x1="400" y1="242" x2="260" y2="296" stroke="#546e7a" stroke-width="2.5" marker-end="url(#a546e7a)"/>
+<text x="310" y="262" text-anchor="end" font-size="12" fill="#263238" font-weight="700" >jah</text>
+<line x1="500" y1="242" x2="640" y2="296" stroke="#546e7a" stroke-width="2.5" marker-end="url(#a546e7a)"/>
+<text x="590" y="262" text-anchor="start" font-size="12" fill="#263238" font-weight="700" >ei: kasutaja ID, IP</text>
+<path d="M602,90 L800,90 L800,294" stroke="#546e7a" stroke-width="2.5" fill="none" marker-end="url(#a546e7a)"/>
+<text x="700" y="82" text-anchor="middle" font-size="12" fill="#263238" font-weight="700" >ei: mõõdetud arv</text>
+</svg>

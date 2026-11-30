@@ -1,0 +1,56 @@
+<svg viewBox="0 0 800 380" xmlns="http://www.w3.org/2000/svg" font-family="Inter, -apple-system, sans-serif">
+<defs><marker id="aff8f00" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#ff8f00"/></marker><marker id="a00796b" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#00796b"/></marker><marker id="a546e7a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#546e7a"/></marker><marker id="a1565c0" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#1565c0"/></marker><marker id="ac62828" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#c62828"/></marker></defs>
+<rect width="800" height="380" fill="#ffffff"/>
+<text x="400.0" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#263238">Tabel ilm: aeg, silt ja väljad</text>
+<rect x="80" y="110" width="210" height="32" fill="#eceff1" stroke="#546e7a" stroke-width="2"/>
+<text x="185.0" y="131" text-anchor="middle" font-size="13" fill="#263238" font-weight="700" font-family="JetBrains Mono, Menlo, monospace">time</text>
+<rect x="80" y="142" width="210" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="185.0" y="162" text-anchor="middle" font-size="12.5" fill="#263238" font-family="JetBrains Mono, Menlo, monospace">2026-11-30 18:00</text>
+<rect x="80" y="172" width="210" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="185.0" y="192" text-anchor="middle" font-size="12.5" fill="#263238" font-family="JetBrains Mono, Menlo, monospace">2026-11-30 18:00</text>
+<rect x="80" y="202" width="210" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="185.0" y="222" text-anchor="middle" font-size="12.5" fill="#263238" font-family="JetBrains Mono, Menlo, monospace">2026-11-30 18:00</text>
+<rect x="80" y="232" width="210" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="185.0" y="252" text-anchor="middle" font-size="12.5" fill="#263238" font-family="JetBrains Mono, Menlo, monospace">2026-11-30 19:00</text>
+<rect x="290" y="110" width="170" height="32" fill="#e3f2fd" stroke="#1565c0" stroke-width="2"/>
+<text x="375.0" y="131" text-anchor="middle" font-size="13" fill="#263238" font-weight="700" font-family="JetBrains Mono, Menlo, monospace">jaam</text>
+<rect x="290" y="142" width="170" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="375.0" y="162" text-anchor="middle" font-size="12.5" fill="#263238" >Tallinn-Harku</text>
+<rect x="290" y="172" width="170" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="375.0" y="192" text-anchor="middle" font-size="12.5" fill="#263238" >Tartu-Tõravere</text>
+<rect x="290" y="202" width="170" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="375.0" y="222" text-anchor="middle" font-size="12.5" fill="#263238" >Pärnu</text>
+<rect x="290" y="232" width="170" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="375.0" y="252" text-anchor="middle" font-size="12.5" fill="#263238" >Tallinn-Harku</text>
+<rect x="460" y="110" width="140" height="32" fill="#e0f2f1" stroke="#00796b" stroke-width="2"/>
+<text x="530.0" y="131" text-anchor="middle" font-size="13" fill="#263238" font-weight="700" font-family="JetBrains Mono, Menlo, monospace">temperatuur</text>
+<rect x="460" y="142" width="140" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="530.0" y="162" text-anchor="middle" font-size="12.5" fill="#263238" >0.8</text>
+<rect x="460" y="172" width="140" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="530.0" y="192" text-anchor="middle" font-size="12.5" fill="#263238" >-1.2</text>
+<rect x="460" y="202" width="140" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="530.0" y="222" text-anchor="middle" font-size="12.5" fill="#263238" >1.9</text>
+<rect x="460" y="232" width="140" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="530.0" y="252" text-anchor="middle" font-size="12.5" fill="#263238" >0.6</text>
+<rect x="600" y="110" width="120" height="32" fill="#e0f2f1" stroke="#00796b" stroke-width="2"/>
+<text x="660.0" y="131" text-anchor="middle" font-size="13" fill="#263238" font-weight="700" font-family="JetBrains Mono, Menlo, monospace">niiskus</text>
+<rect x="600" y="142" width="120" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="660.0" y="162" text-anchor="middle" font-size="12.5" fill="#263238" >96.7</text>
+<rect x="600" y="172" width="120" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="660.0" y="192" text-anchor="middle" font-size="12.5" fill="#263238" >94.0</text>
+<rect x="600" y="202" width="120" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="660.0" y="222" text-anchor="middle" font-size="12.5" fill="#263238" >91.5</text>
+<rect x="600" y="232" width="120" height="30" fill="#fff" stroke="#cfd8dc"/>
+<text x="660.0" y="252" text-anchor="middle" font-size="12.5" fill="#263238" >97.1</text>
+<text x="185" y="72" text-anchor="middle" font-size="14" fill="#546e7a" font-weight="700" >aeg</text>
+<text x="185" y="90" text-anchor="middle" font-size="11.5" fill="#546e7a" >time, nanosekundid</text>
+<text x="375" y="72" text-anchor="middle" font-size="14" fill="#1565c0" font-weight="700" >silt (tag)</text>
+<text x="375" y="90" text-anchor="middle" font-size="11.5" fill="#546e7a" >sildi võti jaam</text>
+<text x="590" y="72" text-anchor="middle" font-size="14" fill="#00796b" font-weight="700" >väljad (fields)</text>
+<text x="590" y="90" text-anchor="middle" font-size="11.5" fill="#546e7a" >välja võtmed</text>
+<path d="M80,275 L80,285 L460,285 L460,275" stroke="#c62828" stroke-width="2" fill="none"/>
+<text x="270" y="305" text-anchor="middle" font-size="12.5" fill="#c62828" >primaarvõti: sildid + aeg, sama võtmega rida kirjutatakse üle</text>
+<path d="M375,275 L375,275" />
+<text x="375" y="335" text-anchor="middle" font-size="12" fill="#1565c0" >Tallinn-Harku, Tartu-Tõravere, Pärnu on sildi väärtused</text>
+<text x="500.0" y="355" text-anchor="middle" font-size="12" fill="#00796b" >0.8, 96.7 on välja väärtused, üks rida on üks punkt</text>
+</svg>
