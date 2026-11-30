@@ -410,7 +410,41 @@ Tulemuse näed Classroom 50-s.
 
     Vali vorminguks **Table**, seadetes **Location mode: Coords**, laiuse ja pikkuse väljad ning värvi järgi temperatuur.
 
-??? example "2 · MQTT ja oma andurid"
+??? example "2 · ISS kaardil"
+    Rahvusvaheline kosmosejaam ISS tiirleb ümber Maa umbes 90 minutiga. Avalik teenus [wheretheiss.at](https://wheretheiss.at/w/developer) annab selle praeguse asukoha JSON-ina: laius, pikkus, kõrgus, kiirus ja aeg. Lisa faili `konf/telegraf/telegraf.conf` teine sisend:
+
+    ```toml
+    # ISS-i asukoht iga 10 sekundi järel
+    [[inputs.http]]
+      urls = ["https://api.wheretheiss.at/v1/satellites/25544"]
+      interval = "10s"
+      data_format = "json"
+      json_time_key = "timestamp"
+      json_time_format = "unix"
+      name_override = "iss"
+      fieldinclude = ["latitude", "longitude", "altitude", "velocity"]
+    ```
+
+    Kopeeri fail ja taaskäivita Telegraf (`docker compose restart telegraf`).
+
+    **Ennusta:** tabelil `iss` ei ole ühtki silti. Mitu seeriat on tabelis ja mitu joont tuleb kõrguse graafikule?
+
+    ??? success "Vastus"
+        Üks seeria ja üks joon, sest kõigil ridadel on sama tabel ja sama (tühi) siltide kogum.
+
+    Tee Grafanas paneel **Geomap** nagu lisaülesandes 1, päringuga `SELECT latitude, longitude FROM iss WHERE $timeFilter` ja ajavahemikuga viimased 30 minutit.
+
+    **Ennusta:** mida näed kaardil: ühte punkti, hajutatud punkte või joont?
+
+    ??? success "Vastus"
+        Punktide rida, mis moodustab ISS-i teekonna. Iga rida tabelis on üks punkt kaardil.
+
+    **Ennusta:** peatad Telegrafi kaheks minutiks (`docker compose stop telegraf`). Mida näed kaardil ja kas InfluxDB annab veateate?
+
+    ??? success "Vastus"
+        Teekonnas tekib auk ja viga ei teki kuskil, sama mis loengus vaikiva anduri puhul. Käivita Telegraf uuesti: `docker compose start telegraf`.
+
+??? example "3 · MQTT ja oma andurid"
     Andurid saadavad sõnumi tavaliselt MQTT vahendajale, kust Telegraf selle loeb. Lisa Compose'i teenus `mosquitto` (image `eclipse-mosquitto:2`, port `1883:1883`, seadistusfailis read `listener 1883` ja `allow_anonymous true`) ja Telegrafile sisend ([MQTT Consumer](https://docs.influxdata.com/telegraf/v1/input-plugins/mqtt_consumer/)):
 
     ```toml
@@ -433,5 +467,5 @@ Tulemuse näed Classroom 50-s.
 
     Kontrolli tabelit `andur`. Kui andur peatub, uusi ridu ei tule: päring `SELECT masin, max(time) FROM andur GROUP BY masin` näitab, millal masin viimati saatis.
 
-??? example "3 · Explorer"
+??? example "4 · Explorer"
     InfluxDB 3 veebiliides on **Explorer** ([Install Explorer](https://docs.influxdata.com/influxdb3/explorer/install/)). Lisa see Compose'i teenusena, ühenda InfluxDB-ga ja käivita seal osa 5 päring.
