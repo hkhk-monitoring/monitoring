@@ -1,7 +1,7 @@
 <svg viewBox="0 0 900 330" xmlns="http://www.w3.org/2000/svg" font-family="Inter, -apple-system, sans-serif">
-<defs><marker id="aff8f00" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#ff8f00"/></marker><marker id="a00796b" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#00796b"/></marker><marker id="a546e7a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#546e7a"/></marker><marker id="a1565c0" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#1565c0"/></marker><marker id="ac62828" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#c62828"/></marker></defs>
+<defs><marker id="aff8f00" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#ff8f00"/></marker><marker id="a00796b" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#00796b"/></marker><marker id="a546e7a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#546e7a"/></marker><marker id="a1565c0" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#1565c0"/></marker><marker id="ac62828" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#c62828"/></marker><marker id="ab0bec5" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#b0bec5"/></marker></defs>
 <rect width="900" height="330" fill="#ffffff"/>
-<text x="450.0" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#263238">Säilitusaeg ja tihendamine</text>
+<text x="450.0" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#263238">Säilitusaeg ja keskmistamine</text>
 <line x1="60" y1="130" x2="860" y2="130" stroke="#263238" stroke-width="2" marker-end="url(#a546e7a)"/>
 <line x1="60.0" y1="124" x2="60.0" y2="136" stroke="#263238"/>
 <text x="60.0" y="155" text-anchor="middle" font-size="11.5" fill="#455a64" >60 päeva tagasi</text>
@@ -17,7 +17,7 @@
 <text x="255" y="110" text-anchor="middle" font-size="12.5" fill="#c62828" font-weight="700" >kustutatud, kirjutada ei saa</text>
 <rect x="450" y="90" width="390" height="30" fill="#e0f2f1" stroke="#00796b"/>
 <text x="645" y="110" text-anchor="middle" font-size="12.5" fill="#004d40" font-weight="700" >andmebaas seire, --retention-period 30d</text>
-<text x="60" y="215" text-anchor="start" font-size="14" fill="#263238" font-weight="700" >Tihendamine (downsampling): täpsed andmed lühikest aega, keskmised kaua</text>
+<text x="60" y="215" text-anchor="start" font-size="14" fill="#263238" font-weight="700" >Keskmistamine (downsampling): täpsed andmed lühikest aega, keskmised kaua</text>
 <rect x="620" y="235" width="220" height="30" fill="#e3f2fd" stroke="#1565c0"/>
 <text x="730" y="255" text-anchor="middle" font-size="12" fill="#0d47a1" font-weight="700" >iga 10 s, 7 päeva</text>
 <rect x="60" y="275" width="780" height="30" fill="#fff8e1" stroke="#ff8f00"/>

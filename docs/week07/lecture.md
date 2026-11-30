@@ -18,26 +18,26 @@ N5-s ja N6-s küsis Prometheus iga 15 sekundi järel serveritelt mõõdikuid. T�
     3. nimetada InfluxData komplekti osad ja selgitada, mis muutus versioonides 1, 2 ja 3;
     4. kirjeldada InfluxDB andmemudelit: andmebaas, tabel, silt, väli, seeria, aeg ja säilitusaeg;
     5. selgitada, kuidas andurid saadavad andmeid MQTT kaudu ja kuidas Telegraf need andmebaasi viib;
-    6. küsida andmeid SQL-iga ja leida seade, mis on saatmise lõpetanud.
+    6. teha SQL-päringuid ja leida seade, mis on saatmise lõpetanud.
 
 ## 1. Aegrea andmed
 
 ### 1.1 Mis on aegrida
 
-Serveriruumi temperatuuriandur mõõdab temperatuuri iga 10 sekundi järel. Iga mõõtmine on arv koos ajaga: 21,4 °C kell 10:00:00, 21,5 °C kell 10:00:10 ja nii edasi. Vana väärtust keegi ei muuda, iga mõõtmine on uus rida. Sellist andmete jada nimetatakse **aegreaks** (time series).
+Serveriruumi temperatuuriandur mõõdab temperatuuri iga 10 sekundi järel. Iga mõõtmine on arv koos ajaga: 21,4 °C kell 10:00:00, 21,5 °C kell 10:00:10 ja nii edasi. Tekstis on kümnendmärk koma, andmebaasis, koodis ja joonistel punkt (21.4). Vana väärtust keegi ei muuda, iga mõõtmine on uus rida. Sellist andmete jada nimetatakse **aegreaks** (time series).
 
 Aegrea andmed on kõikjal: serverite mõõdikud, andurite näidud, elektriarvesti lugemid, börsihinnad, sõidukite GPS-asukohad. Neil on kolm ühist omadust: igal väärtusel on aeg, andmeid peamiselt lisatakse ja küsimus on tavaliselt „mis juhtus ajas“, mitte „mis on praegu“. Aegrida näidatakse enamasti joongraafikuna, kus horisontaalteljel on aeg.
 
 ### 1.2 Regulaarne ja ebaregulaarne aegrida
 
-Aegridu on kahte liiki. **Regulaarses** aegreas tuleb väärtus kindla intervalliga: andur iga 10 sekundi järel, Prometheus iga 15 sekundi järel. **Ebaregulaarses** aegreas tuleb väärtus siis, kui midagi juhtub: kasutaja klõps, tellimus, ukse avamine, alarm.
+Aegridu on kahte liiki. **Regulaarses** aegreas tuleb väärtus kindla intervalliga: andur iga 10 sekundi järel, Prometheus iga 15 sekundi järel. **Ebaregulaarses** aegreas tuleb väärtus siis, kui midagi juhtub: kasutaja klõps, makse, ukse avamine, alarm.
 
 <figure markdown="span">
   ![Ülemine ajatelg 10:00 kuni 10:02: oranžid punktid iga 10 sekundi järel ühtlaste vahedega, silt regulaarne, näiteks andur ja serveri mõõdik. Alumine ajatelg: hallid punktid ebaühtlaste vahedega, mõnes kohas tihedalt, mõnes kohas pikk paus, silt ebaregulaarne, näiteks ukse avamine ja tellimus](../images/n07_regulaarne.svg)
   <figcaption>Joonis 7.1. Regulaarne ja ebaregulaarne aegrida (Talvik, 2026).</figcaption>
 </figure>
 
-Vahe on oluline kahes kohas. Regulaarses aegreas on puuduv punkt märk probleemist: kui andur peaks saatma iga 10 sekundi järel ja viimane väärtus on minut vana, on midagi valesti. Ebaregulaarses aegreas on paus tavaline ja sellest järeldust teha ei saa. Teiseks saab regulaarseid andmeid kokku pakkida ja keskmistada lihtsamalt, sest punktide vahe on teada.
+Vahe on oluline kahes kohas. Regulaarses aegreas on puuduv väärtus märk probleemist: kui andur peaks saatma iga 10 sekundi järel ja viimane väärtus on minut vana, on midagi valesti. Ebaregulaarses aegreas on paus tavaline ja sellest järeldust teha ei saa. Teiseks saab regulaarseid andmeid kokku pakkida ja keskmistada lihtsamalt, sest punktide vahe on teada.
 
 ### 1.3 Tavaline tabel ja aegrea tabel
 
@@ -62,15 +62,15 @@ Aegrea andmeid võib panna ka PostgreSQL-i, lisades veeru `aeg`. See töötab, k
     | kirjutamine | muudetakse ja kustutatakse | peamiselt lisatakse |
     | tüüpiline küsimus | „Mis on konto saldo?“ | „Mis oli keskmine temperatuur eile öösel?“ |
     | maht | sajad kirjed sekundis | sajad tuhanded kirjed sekundis |
-    | vanad andmed | jäävad alles | kustuvad säilitusaja järel või tihendatakse |
+    | vanad andmed | jäävad alles | kustuvad säilitusaja järel või keskmistatakse |
 
 Prometheus, mida kasutasid N5-s ja N6-s, on samuti aegrea andmebaas. Erinevus on selles, kuidas andmed sinna jõuavad.
 
 ??? question "Kontrolli ennast"
-    Kumb sobib aegrea andmebaasi: e-poe tellimused või e-poe serveri vastuse aeg iga päringu kohta? Kas vastuse aeg on regulaarne või ebaregulaarne aegrida?
+    Kumb sobib aegrea andmebaasi: e-poe klientide aadressid või e-poe serveri vastuse aeg iga päringu kohta? Kas vastuse aeg on regulaarne või ebaregulaarne aegrida?
 
     ??? success "Vastus"
-        Vastuse aeg. See on mõõtmine koos ajaga ja seda ei muudeta. Tellimust muudetakse (makstud, saadetud, kohale toimetatud), see sobib relatsioonilisse andmebaasi. Vastuse aeg on ebaregulaarne aegrida, sest väärtus tuleb iga päringu kohta, mitte kindla intervalliga.
+        Vastuse aeg. See on mõõtmine koos ajaga ja seda ei muudeta. Kliendi aadressi muudetakse, kui klient kolib, ja vana aadressi pole vaja hoida. See sobib relatsioonilisse andmebaasi. Vastuse aeg on ebaregulaarne aegrida, sest väärtus tuleb iga päringu kohta, mitte kindla intervalliga.
 
 ## 2. Küsimine ja saatmine
 
@@ -105,14 +105,14 @@ Küsimine sobib, kui masinad on keskserverile kättesaadavad ja nende loend on t
 
 ### 3.1 TICK: neli programmi
 
-2012. aastal töötas Paul Dix San Franciscos monitooringuettevõttes, mille kliendid tahtsid hoida miljoneid mõõtmisi. PostgreSQL ja MySQL ei jõudnud sellega toime. 2013. aastal ilmus **InfluxDB**, nimi tuleb ingliskeelsest sõnast *influx*, sissevool. Ettevõte sai hiljem nimeks InfluxData.
+Paul Dix töötas 2012. aastal San Franciscos monitooringuettevõttes, mille kliendid tahtsid hoida miljoneid mõõtmisi. PostgreSQL ja MySQL ei jõudnud sellega toime. 2013. aastal ilmus **InfluxDB**, nimi tuleb ingliskeelsest sõnast *influx*, sissevool. Ettevõte sai hiljem nimeks InfluxData.
 
 Andmebaasist üksi ei piisanud ja selle ümber tekkis neljast programmist komplekt **TICK** ([TICK stack](https://www.influxdata.com/time-series-platform/)):
 
-- **T**elegraf kogub mõõdikud, see on Go keeles kirjutatud üks programm ilma lisasõltuvusteta;
-- **I**nfluxDB salvestab need, päringukeel on SQL-i sarnane InfluxQL;
-- **C**hronograf on veebiliides graafikute jaoks;
-- **K**apacitor töötleb andmeid voona ja saadab alarme.
+- <strong>T</strong>elegraf kogub mõõdikud, see on Go keeles kirjutatud üks programm ilma lisasõltuvusteta;
+- <strong>I</strong>nfluxDB salvestab need, päringukeel on SQL-i sarnane InfluxQL;
+- <strong>C</strong>hronograf on veebiliides graafikute jaoks;
+- <strong>K</strong>apacitor töötleb andmeid voona ja saadab alarme.
 
 Iga programm oli eraldi: oma seadistusfail, oma andmekaust, oma taaskäivitus. See on sama ülesehitus nagu Prometheuse komplektil, kus node_exporter, Prometheus, Grafana ja Alertmanager on eraldi programmid.
 
@@ -145,7 +145,7 @@ Komplekt on muutunud kaks korda. Igal põlvkonnal on oma päringukeel, seega tul
 
 Telegraf on kõigis kolmes põlvkonnas sama ja kirjutab sama reaprotokolli nagu 2013. aastal. Chronografi asemel on InfluxDB 3 veebiliides **Explorer**. Kapacitori ülesanded tõsteti 2.x-s ajastatud ülesanneteks (tasks) ja 3.x-s **Processing Engine**'iks. Avatud lähtekoodiga versioon on **InfluxDB 3 Core** (2025), mis on mõeldud värskete andmete jälgimiseks. Tasuline Enterprise lisab pikaajalise ajaloo analüüsi, kõrge käideldavuse ja lugemiskoopiad ([Get started with InfluxDB 3 Core](https://docs.influxdata.com/influxdb3/core/get-started/)).
 
-**Processing Engine** käivitab Pythoni koodi andmebaasi sees ([Processing Engine](https://docs.influxdata.com/influxdb3/core/plugins/)). Kood on plugin ja selle käivitab **trigger**: andmete kirjutamine, ajakava või HTTP-päring. Nii saab andmeid tihendada, saata teate välisele teenusele, leida ebatavalisi väärtusi või lisada andmetele infot teisest API-st. Valmis pluginad on InfluxData [pluginate kogus](https://github.com/influxdata/influxdb3_plugins) ja Exploreris.
+**Processing Engine** käivitab Pythoni koodi andmebaasi sees ([Processing Engine](https://docs.influxdata.com/influxdb3/core/plugins/)). Kood on plugin ja selle käivitab **trigger**: andmete kirjutamine, ajakava või HTTP-päring. Nii saab andmeid keskmistada, saata teate välisele teenusele, leida ebatavalisi väärtusi või lisada andmetele infot teisest API-st. Valmis pluginad on InfluxData [pluginate kogus](https://github.com/influxdata/influxdb3_plugins) ja Exploreris.
 
 Töökohtades kasutatakse InfluxDB kõrval sageli Grafanat. Seda komplekti nimetatakse **TIG**: Telegraf, InfluxDB, Grafana. Praktikumis teed just selle.
 
@@ -164,7 +164,7 @@ Töökohtades kasutatakse InfluxDB kõrval sageli Grafanat. Seda komplekti nimet
 
 ### 4.1 Server, andmebaas, tabel
 
-Üks InfluxDB server võib hoida mitut **andmebaasi**. Igas andmebaasis on **tabelid** ja igas tabelis on ühte liiki mõõtmised. Praktikumis on kaks andmebaasi: `seire` tegelike andmete jaoks ja `naidis` InfluxData näidisandmete jaoks.
+Üks InfluxDB server võib hoida mitut **andmebaasi**. Igas andmebaasis on **tabelid** ja iga tabel hoiab ühte liiki andmeid, näiteks ilmajaamade vaatlusi. Praktikumis on kaks andmebaasi: `seire` tegelike andmete jaoks ja `naidis` InfluxData näidisandmete jaoks.
 
 <figure markdown="span">
   ![InfluxDB server proxmox1-s. Sellest kaks haru: andmebaas seire säilitusajaga 30 päeva, milles tabelid ilm, kliima ja katse; andmebaas naidis ilma säilitusajata, milles tabelid home ja weather](../images/n07_andmemudel.svg)
@@ -245,11 +245,11 @@ ilm,jaam=Tallinn-Harku temperatuur=0.8,niiskus=96.7 1796057730000000000
 **Säilitusaeg** (retention period) ütleb, kui kaua andmeid hoitakse. InfluxDB 3-s määratakse see andmebaasi loomisel, näiteks `--retention-period 30d`. Vanemad andmed kustuvad ise ja vanemaid ridu andmebaas ka vastu ei võta. InfluxDB 1 juhendites on sama mõiste nimi *retention policy*.
 
 <figure markdown="span">
-  ![Ajatelg 60 päeva tagasi kuni täna. Viimased 30 päeva on andmebaasis seire, vanemad andmed on läbi kriipsutatud ja kustutatud. All teine telg: tihendamine, sekunditäpsusega andmed 7 päeva, tunnikeskmised 1 aasta](../images/n07_sailitus.svg)
-  <figcaption>Joonis 7.12. Säilitusaeg ja tihendamine (Talvik, 2026).</figcaption>
+  ![Ajatelg 60 päeva tagasi kuni täna. Viimased 30 päeva on andmebaasis seire, vanemad andmed on läbi kriipsutatud ja kustutatud. All teine telg: keskmistamine, sekunditäpsusega andmed 7 päeva, tunnikeskmised 1 aasta](../images/n07_sailitus.svg)
+  <figcaption>Joonis 7.12. Säilitusaeg ja keskmistamine (Talvik, 2026).</figcaption>
 </figure>
 
-Õige säilitusaeg sõltub andmete kasutusest. Serveri rikete jälgimiseks piisab mõnest nädalast. Tööstuse või teadusuuringu andmeid hoitakse aastaid. Kui ajalugu on vaja pikalt, tehakse **tihendamist** (downsampling): täpseid andmeid hoitakse lühikest aega, minuti- või tunnikeskmisi kaua. Prometheuses on säilitusaeg serveri käivitusvõti `--storage.tsdb.retention.time`, vaikimisi 15 päeva.
+Õige säilitusaeg sõltub andmete kasutusest. Serveri rikete jälgimiseks piisab mõnest nädalast. Tööstuse või teadusuuringu andmeid hoitakse aastaid. Kui ajalugu on vaja pikalt, tehakse **keskmistamist** (downsampling): täpseid andmeid hoitakse lühikest aega, minuti- või tunnikeskmisi kaua. Prometheuses on säilitusaeg serveri käivitusvõti `--storage.tsdb.retention.time`, vaikimisi 15 päeva.
 
 ??? question "Kontrolli ennast"
     Praktikumis on näidisandmed aastatest 2020–2022. Miks ei saa neid kirjutada andmebaasi `seire`?
@@ -333,7 +333,7 @@ Ajaga arvutamiseks on eraldi funktsioonid. `date_bin(INTERVAL '1 hour', time)` j
     | Küsimus | PromQL | SQL |
     |---|---|---|
     | viimane väärtus igast seadmest | `temperatuur` | `SELECT masin, temperatuur FROM kliima WHERE time > now() - INTERVAL '1 minute'` |
-    | keskmine viimase 5 minuti jooksul | `avg_over_time(temperatuur[5m])` | `avg(temperatuur)` koos `WHERE time > now() - INTERVAL '5 minutes'` |
+    | keskmine viimase 5 minuti jooksul | `avg_over_time(temperatuur[5m])` | `SELECT avg(temperatuur) FROM kliima WHERE time > now() - INTERVAL '5 minutes'` |
     | tunni keskmised | `avg_over_time(...[1h])` graafikul | `GROUP BY date_bin(INTERVAL '1 hour', time)` |
     | seadme viimane mõõtmine | `timestamp(up)` | `SELECT masin, max(time) FROM kliima GROUP BY masin` |
 

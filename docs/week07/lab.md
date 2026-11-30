@@ -9,9 +9,9 @@ tags:
 
 # Praktikum: andurid saadavad andmed
 
-N5-s ja N6-s küsis Prometheus serveritelt mõõdikuid, see on küsimise mudel (pull). Täna on andmed teistsugused: ilmajaamad ja andurid, mis saadavad väärtusi ise, see on saatmise mudel (push). Lisad `proxmox1` Compose'i projekti InfluxDB 3, MQTT vahendaja Mosquitto ja Telegrafi. Telegraf loeb Ilmateenistuse 150 ilmajaama vaatlusi ja võtab vastu `proxmox2` ja `proxmox3` andurite sõnumid. Grafanas on lõpus temperatuuri graafik ja Eesti kaart ilmajaamadega.
+N5-s ja N6-s küsis Prometheus serveritelt mõõdikuid, see on küsimise mudel (pull). Täna on andmed teistsugused: ilmajaamad ja andurid, mis saadavad väärtusi ise, see on saatmise mudel (push). Mudelite vahe on [loengu osas 2](lecture.md#2-kusimine-ja-saatmine).
 
-Telegrafi, InfluxDB ja Grafana komplekti nimi on TIG. Viimases osas peatad ühe anduri ja vaatad, kuidas saatmise mudelis vaikivat seadet märgata.
+Lisad `proxmox1` Compose'i projekti InfluxDB 3 ja Telegrafi. Kõigepealt kirjutad ühe rea käsitsi ja laadid InfluxData näidisandmed, siis loeb Telegraf Ilmateenistuse 150 ilmajaama vaatlusi. Grafanas on lõpus temperatuuri graafik ja Eesti kaart ilmajaamadega. Telegrafi, InfluxDB ja Grafana komplekti nimi on TIG. MQTT ja oma andurid on lisaülesannetes.
 
 **Edenemine:** laboritahvel <http://192.168.125.187:8092/> (VPN-iga).
 
@@ -19,17 +19,18 @@ Telegrafi, InfluxDB ja Grafana komplekti nimi on TIG. Viimases osas peatad ühe 
     Pärast loengut ja praktikumi oskad:
 
     1. käivitada InfluxDB 3 Compose'i projektis, luua tokeni ja andmebaasi säilitusajaga;
-    2. kirjutada reaprotokolli rea käsitsi ja küsida andmeid SQL-iga;
-    3. seadistada Telegrafi lugema avaandmeid veebist ja sõnumeid MQTT vahendajalt;
-    4. saata andurite sõnumeid MQTT kaudu ja paigaldada saatja Ansible'iga;
-    5. lisada Grafanasse InfluxDB andmeallika ning teha graafiku ja kaardi;
-    6. leida SQL-iga seadme, mis on andmete saatmise lõpetanud.
+    2. kirjutada reaprotokolli rea käsitsi ja teha SQL-päringuid;
+    3. seadistada Telegrafi lugema avaandmeid veebist ja kirjutama need InfluxDB-sse;
+    4. lisada Grafanasse InfluxDB andmeallika ning teha graafiku ja kaardi.
 
 ??? note "Tabel 7.8. Sõnastik"
     | Eesti keeles | Inglise keeles | Praktikumis |
     |---|---|---|
     | küsimine, saatmine | pull, push | Prometheus küsib, andurid saadavad |
-    | mõõtmine | measurement, point | üks rida InfluxDB-s; Prometheuse **mõõdik** (metric) on aegrida nimega, näiteks `node_memory_MemAvailable_bytes` |
+    | punkt | point | üks rida InfluxDB-s; Prometheuse **mõõdik** (metric) on aegrida nimega, näiteks `node_memory_MemAvailable_bytes` |
+    | päring | query | SQL-päring InfluxDB-le; „küsimine“ tähendab Prometheuse mudelit |
+    | keskmistamine | downsampling | vanadest täpsetest andmetest jäävad alles keskmised |
+    | alarm | alert | nagu N6-s |
     | tabel | table, measurement | `ilm`, `kliima`, `home`; SQL-is tabel, InfluxQL-is ja Grafanas measurement |
     | silt, väli | tag, field | silt `jaam`, `masin`; väljad `temperatuur`, `niiskus` |
     | reaprotokoll | line protocol | InfluxDB sisendi vorming, `tabel,sildid väljad aeg` |
@@ -41,7 +42,7 @@ Telegrafi, InfluxDB ja Grafana komplekti nimi on TIG. Viimases osas peatad ühe 
     | andur | sensor | seade, mis mõõdab; praktikumis jäljendab seda skript `saatja.sh` |
 
 <figure markdown="span">
-  ![Ilmateenistuse veebiserver internetis, sellelt loeb Telegraf XML-i iga 10 minuti järel. proxmox2 ja proxmox3 andurid saadavad sõnumi MQTT-ga Mosquittole pordil 1883 proxmox1-s. Telegraf tellib Mosquittolt teemad andurid ja kirjutab kõik InfluxDB-sse pordil 8181. Grafana pordil 3000 küsib InfluxDB-lt SQL-i ja InfluxQL-iga](../images/n07_topoloogia.svg)
+  ![Ilmateenistuse veebiserver internetis, sellelt loeb Telegraf proxmox1-s XML-i iga 10 minuti järel ja kirjutab InfluxDB-sse pordil 8181. Grafana pordil 3000 küsib InfluxDB-lt SQL-i ja InfluxQL-iga. Hallilt lisaülesanne 1: proxmox2 ja proxmox3 saatja.sh saadavad sõnumi Mosquittole pordil 1883 ja Telegraf tellib selle](../images/n07_topoloogia.svg)
   <figcaption>Joonis 7.16. Praktikumi andmete teekond (Talvik, 2026).</figcaption>
 </figure>
 
@@ -107,7 +108,7 @@ ls konf
 ??? success "Oodatav tulemus"
     Kaustas `konf/` on `compose.yaml` ning kaustad `config` ja `grafana`. Kui N6-s tegid ka Alertmanageri ja töölaua kaustad, kopeeri needki (`scp -r proxmox1:prometheus/alertmanager konf/`), et Compose'i fail ja kaustad oleksid koos.
 
-InfluxDB, Mosquitto ja Telegraf vajavad kokku umbes 300 MB mälu. Kontrolli, et `proxmox1`-s on veerus `available` vähemalt 600 MB:
+InfluxDB ja Telegraf vajavad kokku umbes 250 MB mälu. Kontrolli, et `proxmox1`-s on veerus `available` vähemalt 500 MB:
 
 ```bash
 ssh proxmox1 "free -h"
@@ -228,7 +229,7 @@ ssh proxmox1 '. ~/prometheus/saladus/influx.env && curl -sS -w "%{http_code}\n" 
 ??? success "Oodatav tulemus"
     Vastus on `204`, mis tähendab, et rida on kirjutatud ja sisu vastuses ei ole. Aeg on see hetk, kui InfluxDB rea vastu võttis.
 
-Küsi rida SQL-iga tagasi:
+Loe rida SQL-päringuga tagasi:
 
 ```bash
 ssh proxmox1 "~/prometheus/iq query --database seire 'SELECT * FROM katse'"
@@ -294,7 +295,7 @@ ssh proxmox1 "~/prometheus/iq query --database naidis 'SELECT count(*) FROM weat
 
 ### 4.3 Päringud
 
-Kirjuta kolm päringut. Esimene on näidatud, kaks järgmist kirjuta ise.
+Kirjuta kaks päringut. Esimene on näidatud, teise kirjuta ise.
 
 1. Millal oli köögis vingugaasi tase kõige kõrgem?
 
@@ -302,15 +303,9 @@ Kirjuta kolm päringut. Esimene on näidatud, kaks järgmist kirjuta ise.
     SELECT time, room, co FROM home ORDER BY co DESC LIMIT 3
     ```
 
-2. Iga lennujaama keskmine temperatuur Celsiuse kraadides kogu perioodi kohta, ühe komakohaga. Fahrenheitist saad Celsiuse valemiga `(F - 32) * 5 / 9`.
-3. San Francisco iga kuu keskmine temperatuur Celsiuse kraadides 2022. aastal, järjestatud kuu järgi. Funktsioon `date_bin(INTERVAL '1 month', time)` ei sobi, sest kuud on eri pikkusega. Kasuta funktsiooni `date_trunc('month', time)` ([SQL time functions](https://docs.influxdata.com/influxdb3/core/reference/sql/functions/time-and-date/)).
+2. San Francisco iga kuu keskmine temperatuur Celsiuse kraadides 2022. aastal, järjestatud kuu järgi, ühe komakohaga. Fahrenheitist saad Celsiuse valemiga `(F - 32) * 5 / 9`. Kuu alguse annab funktsioon `date_trunc('month', time)` ([SQL time functions](https://docs.influxdata.com/influxdb3/core/reference/sql/functions/time-and-date/)).
 
 ??? example "Näidislahendus"
-    ```sql
-    SELECT location, round(avg((temp_avg - 32) * 5 / 9), 1) AS keskmine
-    FROM weather GROUP BY location
-    ```
-
     ```sql
     SELECT date_trunc('month', time) AS kuu, round(avg((temp_avg - 32) * 5 / 9), 1) AS keskmine
     FROM weather
@@ -318,10 +313,10 @@ Kirjuta kolm päringut. Esimene on näidatud, kaks järgmist kirjuta ise.
     GROUP BY kuu ORDER BY kuu
     ```
 
-Salvesta kolmanda päringu tulemus:
+Salvesta teise päringu tulemus:
 
 ```bash
-ssh proxmox1 "~/prometheus/iq query --database naidis \"<päring 3>\"" > logid/n7-naidis.txt
+ssh proxmox1 "~/prometheus/iq query --database naidis \"<päring 2>\"" > logid/n7-naidis.txt
 cat logid/n7-naidis.txt
 ```
 
@@ -433,238 +428,18 @@ ssh proxmox1 "~/prometheus/iq query --database seire 'SELECT count(*) FROM ilm'"
 ??? success "Oodatav tulemus"
     Mõne sekundi pärast on tabelis `ilm` umbes 80–100 rida, iga jaama kohta üks. Järgmised read tulevad iga 10 minuti järel, aga sama vaatluse ajatempliga rida kirjutatakse üle.
 
-## Osa 6 · MQTT
 
-Andurid ei kirjuta tavaliselt otse andmebaasi. Need saadavad sõnumi **MQTT vahendajale** (broker) ja sealt loeb sõnumeid see, kes on teema tellinud ([MQTT](https://mqtt.org/)). Seade ei pea teadma, kes andmeid kasutab, ja andmebaasi võib vahetada ilma seadmeid muutmata.
+### 5.4 Päring
 
-### 6.1 Mosquitto
-
-Mosquitto on avatud lähtekoodiga MQTT vahendaja ([Eclipse Mosquitto](https://mosquitto.org/)). Versioon 2 võtab vaikimisi vastu ainult sama masina ühendusi. Seadistusfail lubab ühendused teistest masinatest.
-
-Loo fail `konf/mosquitto/mosquitto.conf`:
-
-???+ example "Fail `konf/mosquitto/mosquitto.conf`"
-    ```text
-    listener 1883
-    allow_anonymous true
-    ```
-
-Lisa faili `konf/compose.yaml` teenus `mosquitto`: image `eclipse-mosquitto:2`, port `1883:1883`, fail `./mosquitto/mosquitto.conf` konteineris `/mosquitto/config/mosquitto.conf` ainult lugemiseks, `restart: unless-stopped`.
-
-??? example "Näidislahendus: teenus mosquitto"
-    ```yaml
-      mosquitto:
-        image: eclipse-mosquitto:2
-        ports:
-          - "1883:1883"
-        volumes:
-          - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
-        restart: unless-stopped
-    ```
-
-!!! warning "Laborivõrgus ilma paroolita"
-    `allow_anonymous true` tähendab, et iga seade laborivõrgus saab sõnumeid saata ja lugeda. Töökohas lisatakse kasutajad ja paroolid ning TLS ([Authentication methods](https://mosquitto.org/documentation/authentication-methods/)).
+Kirjuta päring, mis näitab viie kõige külmema ilmajaama temperatuuri viimase vaatluse järgi, külmem eespool. Salvesta tulemus:
 
 ```bash
-scp -r konf/compose.yaml konf/mosquitto proxmox1:prometheus/
-ssh proxmox1 "cd ~/prometheus && docker compose up -d mosquitto && docker compose ps mosquitto"
+ssh proxmox1 "~/prometheus/iq query --database seire \"<päring>\"" > logid/n7-ilm.txt
+cat logid/n7-ilm.txt
 ```
-
-### 6.2 Üks sõnum käsitsi
-
-Ava kaks terminali. Esimeses telli kõik teemad, mis algavad `andurid/`. Märk `#` tähendab kõiki alamteemasid:
-
-```bash
-ssh proxmox1 "cd ~/prometheus && docker compose exec mosquitto mosquitto_sub -v -t 'andurid/#'"
-```
-
-Teises terminalis saada üks sõnum, nagu saadaks seda andur:
-
-```bash
-ssh proxmox1 "cd ~/prometheus && docker compose exec mosquitto mosquitto_pub -t andurid/katse/kliima -m '{\"temperatuur\": 21.5, \"niiskus\": 40}'"
-```
-
-??? success "Oodatav tulemus"
-    Esimeses terminalis on rida `andurid/katse/kliima {"temperatuur": 21.5, "niiskus": 40}`. Saatja ja tellija ei tea teineteisest, mõlemad on ühendatud ainult vahendajaga.
-
-Peata tellimine klahvidega ++ctrl+c++.
-
-### 6.3 Telegraf tellib teemad
-
-Lisa faili `konf/telegraf/telegraf.conf` sisendplugin `inputs.mqtt_consumer` ([MQTT Consumer](https://docs.influxdata.com/telegraf/v1/input-plugins/mqtt_consumer/)). Nõuded:
-
-- vahendaja `tcp://mosquitto:1883`, teema `andurid/+/kliima` (märk `+` tähendab üht suvalist taset);
-- sõnum on JSON (`data_format = "json"`), tabeli nimi on `kliima` (`name_override`);
-- teema keskmine osa on silt `masin` (plokk `topic_parsing`).
 
 ??? tip "Vihje"
-    Teema `andurid/proxmox2/kliima` jaguneb kaldkriipsu järgi kolmeks. Plokis `topic_parsing` tähendab `_` osa, mida ei kasutata. Dokumentatsiooni lõigus „Topic Parsing Example“ on sama kujuga näide.
-
-??? example "Näidislahendus: MQTT sisend"
-    ```toml
-    # Andurite sõnumid MQTT vahendajalt
-    [[inputs.mqtt_consumer]]
-      servers = ["tcp://mosquitto:1883"]
-      topics = ["andurid/+/kliima"]
-      data_format = "json"
-      name_override = "kliima"
-
-      [[inputs.mqtt_consumer.topic_parsing]]
-        topic = "andurid/+/kliima"
-        tags = "_/masin/_"
-    ```
-
-Kopeeri fail ja taaskäivita Telegraf. Saada uuesti sõnum osast 6.2 ja kontrolli:
-
-```bash
-scp -r konf/telegraf proxmox1:prometheus/
-ssh proxmox1 "cd ~/prometheus && docker compose restart telegraf"
-ssh proxmox1 "cd ~/prometheus && docker compose exec mosquitto mosquitto_pub -t andurid/katse/kliima -m '{\"temperatuur\": 22, \"niiskus\": 41}'"
-ssh proxmox1 "~/prometheus/iq query --database seire 'SELECT * FROM kliima'"
-```
-
-??? success "Oodatav tulemus"
-    Tabelis `kliima` on rida, kus `masin` on `katse`, väljad `temperatuur` ja `niiskus` ning lisaks silt `topic`.
-
-??? warning "Kui tabelit `kliima` pole"
-    Vaata Telegrafi logi: `ssh proxmox1 "cd ~/prometheus && docker compose logs telegraf | tail -20"`. Rida `E! [inputs.mqtt_consumer]` ütleb põhjuse: `connection refused` tähendab, et Mosquitto ei tööta, `invalid character` tähendab, et sõnum ei olnud JSON.
-
-## Osa 7 · Andurid masinates
-
-`proxmox2` ja `proxmox3` on nüüd andurid. Skript saadab iga 10 sekundi järel temperatuuri ja niiskuse, mis kõiguvad väikestes piirides nagu serveriruumi anduril. Kõigepealt teed seda ühes masinas käsitsi, siis paigaldad sama Ansible'iga mõlemasse.
-
-### 7.1 Käsitsi
-
-`mosquitto_pub` on paketis `mosquitto`, mis on AlmaLinuxis EPEL-i hoidlas:
-
-```bash
-ssh proxmox2 "sudo dnf install -y epel-release && sudo dnf install -y mosquitto"
-ssh proxmox2 "mosquitto_pub -h <proxmox1-IP> -t andurid/proxmox2/kliima -m '{\"temperatuur\": 22.1, \"niiskus\": 38}'"
-```
-
-??? success "Oodatav tulemus"
-    Käsk lõpeb ilma väljundita. Osa 6.3 päringus on nüüd rida, kus `masin` on `proxmox2`.
-
-??? warning "Kui tuleb `Connection refused` või `No route to host`"
-    `proxmox2` ei pääse `proxmox1` pordile 1883. Kontrolli, et Mosquitto töötab (`docker compose ps mosquitto`) ja et port on Compose'i failis `1883:1883`.
-
-### 7.2 Skript
-
-Loo fail `konf/saatja/saatja.sh`, mis saadab iga 10 sekundi järel sõnumi. Masina nimi tuleb käsust `hostname -s`, väärtused on juhuslikud.
-
-???+ example "Fail `konf/saatja/saatja.sh`"
-    ```bash
-    #!/bin/bash
-    # Serveriruumi anduri jäljendus: temperatuur 20-24 °C, niiskus 35-45%
-    VAHENDAJA="$1"
-    MASIN=$(hostname -s)
-    while true; do
-      T=$(( 200 + RANDOM % 40 ))
-      N=$(( 35 + RANDOM % 11 ))
-      mosquitto_pub -h "$VAHENDAJA" -t "andurid/$MASIN/kliima" \
-        -m "{\"temperatuur\": ${T:0:2}.${T:2:1}, \"niiskus\": $N}"
-      sleep 10
-    done
-    ```
-
-Arv `T` on kümnendikes (näiteks 223) ja `${T:0:2}.${T:2:1}` teeb sellest `22.3`. Bash ei oska komakohtadega arvutada, seepärast arvutatakse täisarvudes.
-
-### 7.3 Playbook
-
-Skript peab töötama ka pärast masina taaskäivitust, seega teeb playbook sellest systemd teenuse. Loo fail `konf/saatja.yml`. Nõuded:
-
-- masinad `proxmox2` ja `proxmox3`, `become: true`;
-- paketid `epel-release` ja `mosquitto` (kaks `dnf` ülesannet, sest EPEL peab olema enne);
-- `saatja/saatja.sh` kopeeritud kohta `/usr/local/bin/saatja.sh`, õigused `0755`;
-- unit-fail `/etc/systemd/system/saatja.service`, mis käivitab `/usr/local/bin/saatja.sh <proxmox1-IP>` kasutajana `nobody` ja taaskäivitab selle vea korral;
-- teenus `saatja` töötab ja käivitub koos masinaga, muutuse korral taaskäivitatakse.
-
-??? tip "Vihje"
-    N5 node_exporteri playbook'is oli sama kujuga unit-fail ja `systemd_service` ülesanne. Muuda `Description`, `User` ja `ExecStart`.
-
-??? example "Näidislahendus: `konf/saatja.yml`"
-    ```yaml
-    - name: Andurid proxmox2 ja proxmox3
-      hosts: proxmox2,proxmox3
-      become: true
-      vars:
-        vahendaja: "<proxmox1-IP>"
-      tasks:
-        - name: EPEL hoidla
-          ansible.builtin.dnf:
-            name: epel-release
-            state: present
-
-        - name: MQTT klient
-          ansible.builtin.dnf:
-            name: mosquitto
-            state: present
-
-        - name: Anduri skript
-          ansible.builtin.copy:
-            src: saatja/saatja.sh
-            dest: /usr/local/bin/saatja.sh
-            mode: "0755"
-          notify: saatja uuesti
-
-        - name: Unit-fail
-          ansible.builtin.copy:
-            dest: /etc/systemd/system/saatja.service
-            mode: "0644"
-            content: |
-              [Unit]
-              Description=Serveriruumi anduri jäljendus
-              After=network-online.target
-
-              [Service]
-              User=nobody
-              ExecStart=/usr/local/bin/saatja.sh {{ vahendaja }}
-              Restart=on-failure
-
-              [Install]
-              WantedBy=multi-user.target
-          notify: saatja uuesti
-
-        - name: Teenus töötab
-          ansible.builtin.systemd_service:
-            name: saatja
-            state: started
-            enabled: true
-            daemon_reload: true
-
-      handlers:
-        - name: saatja uuesti
-          ansible.builtin.systemd_service:
-            name: saatja
-            state: restarted
-            daemon_reload: true
-    ```
-
-```bash
-cd konf
-ansible-playbook -i proxmox2,proxmox3, saatja.yml
-cd ..
-ssh proxmox1 "cd ~/prometheus && timeout 25 docker compose exec -T mosquitto mosquitto_sub -v -t 'andurid/#'"
-```
-
-??? success "Oodatav tulemus"
-    `failed=0` mõlemas masinas ja 25 sekundi jooksul umbes viis sõnumit kummastki masinast. Teisel käivitusel on `changed=0`.
-
-## Osa 8 · SQL-päringud
-
-Andmebaasis on kaks tabelit tegelike andmetega. Kirjuta päringud ja salvesta tulemused.
-
-1. Viis kõige külmemat ilmajaama viimase vaatluse järgi. Tulemuses on jaam ja temperatuur, külmem eespool.
-2. Iga anduri keskmine temperatuur viimase 5 minuti jooksul, ühe komakohaga.
-
-??? tip "Vihje"
-    Viimase vaatluse saad tingimusega `time = (SELECT max(time) FROM ilm)`. Sorteerimine on `ORDER BY temperatuur`, piiramine `LIMIT 5`. Teine päring on sama kujuga nagu loengus mälukasutuse päring.
-
-```bash
-ssh proxmox1 "~/prometheus/iq query --database seire \"<päring 1>\"" > logid/n7-ilm.txt
-ssh proxmox1 "~/prometheus/iq query --database seire \"<päring 2>\"" > logid/n7-kliima.txt
-cat logid/n7-ilm.txt logid/n7-kliima.txt
-```
+    Viimase vaatluse saad tingimusega `time = (SELECT max(time) FROM ilm)`. Sorteerimine on `ORDER BY temperatuur`, piiramine `LIMIT 5`.
 
 ??? example "Näidislahendus"
     ```sql
@@ -673,18 +448,9 @@ cat logid/n7-ilm.txt logid/n7-kliima.txt
     ORDER BY temperatuur LIMIT 5
     ```
 
-    ```sql
-    SELECT masin, round(avg(temperatuur), 1) AS keskmine FROM kliima
-    WHERE time > now() - INTERVAL '5 minutes'
-    GROUP BY masin
-    ```
+## Osa 6 · Grafana
 
-??? success "Oodatav tulemus"
-    Esimeses failis on viis jaama ja nende temperatuur. Teises failis on `proxmox2` ja `proxmox3`, mõlema keskmine on umbes 22.
-
-## Osa 9 · Grafana
-
-### 9.1 Andmeallikad
+### 6.1 Andmeallikad
 
 Grafana ühendub InfluxDB 3-ga kahel viisil ([Use Grafana to query and visualize data](https://docs.influxdata.com/influxdb3/core/visualize-data/grafana/)). **SQL** kasutab gRPC protokolli ja ilma TLS-ita on vaja seadet `insecureGrpc`. **InfluxQL** kasutab tavalist HTTP-d ja token on parooli väljal. Mõlemal on päringu koostamine klikkides.
 
@@ -740,7 +506,7 @@ Ava Grafanas **Connections → Data sources**, vali kumbki InfluxDB andmeallikas
 ??? warning "Kui test annab vea"
     Vaata logi: `ssh proxmox1 "cd ~/prometheus && docker compose logs grafana | grep -i influx | tail"`. `Unauthenticated` või `401` tähendab, et token ei jõudnud Grafanasse: kontrolli `env_file` rida ja loo konteiner uuesti. Kui SQL ei tööta, aga InfluxQL töötab, on põhjus gRPC ühenduses: kontrolli `insecureGrpc: true`.
 
-### 9.2 Temperatuuri graafik klikkides
+### 6.2 Temperatuuri graafik klikkides
 
 Ava **Explore**, vali **InfluxDB InfluxQL** ja koosta päring klikkides ([InfluxQL query editor](https://grafana.com/docs/grafana/latest/datasources/influxdb/query-editor/)):
 
@@ -750,19 +516,19 @@ Ava **Explore**, vali **InfluxDB InfluxQL** ja koosta päring klikkides ([Influx
 
 Vali ajavahemikuks viimased 6 tundi. Lülita päringuväli tekstirežiimi (pliiatsi ikoon) ja vaata, mis InfluxQL-i päring klikkidest tekkis.
 
-Tee töölaud `N7` ja sinna paneel `Temperatuur`, kus on kaks päringut: Tallinn-Harku temperatuur andmeallikast **InfluxDB InfluxQL** ja anduri `proxmox2` temperatuur andmeallikast **InfluxDB SQL**. Ühik **Celsius (°C)**.
+Tee töölaud `N7` ja sinna paneel `Temperatuur`, kus on kaks päringut: Tallinn-Harku temperatuur andmeallikast **InfluxDB InfluxQL** ja Tartu-Tõravere temperatuur andmeallikast **InfluxDB SQL**. Ühik **Celsius (°C)**.
 
 ??? example "Näidislahendus: SQL-päring paneelis"
     ```sql
-    SELECT time, temperatuur FROM kliima
-    WHERE masin = 'proxmox2' AND $__timeFilter(time)
+    SELECT time, temperatuur FROM ilm
+    WHERE jaam = 'Tartu-Tõravere' AND $__timeFilter(time)
     ORDER BY time
     ```
 
 ??? success "Oodatav tulemus"
-    Paneelil on kaks joont. Ilmajaama joonel on punkt kord tunnis, anduri joonel iga 10 sekundi järel.
+    Paneelil on kaks joont, kummaski üks punkt tunnis. Kui Telegraf on töötanud alles mõne minuti, on kummalgi joonel üks või kaks punkti. Graafik täieneb iga tunniga.
 
-### 9.3 Eesti kaart
+### 6.3 Eesti kaart
 
 Lisa töölauale paneel visualiseeringuga **Geomap** ([Geomap](https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/geomap/)). Andmeallikas on **InfluxDB SQL**, vorming **Table**:
 
@@ -783,55 +549,27 @@ Paneeli seadetes:
 
 Salvesta töölaud ja ekspordi see faili `konf/toolaud-n7.json` samamoodi nagu N6 osas 3.4 (**Export → Export as code**, **Model** väärtus **Classic**).
 
-## Osa 10 · Andur vaikib
 
-Peata `proxmox3` andur:
+## Osa 7 · Kokkuvõte
 
-```bash
-ssh proxmox3 "sudo systemctl stop saatja"
-```
+Vasta README jaotises **Osa 7**:
 
-**Ennusta:** mis näitab InfluxDB-s, et `proxmox3` enam ei saada?
+1. Miks ei saanud 2022. aasta näidisandmeid kirjutada andmebaasi `seire`?
+2. Miks on ilmajaama joonel punkt kord tunnis, kuigi Telegraf loeb andmeid iga 10 minuti järel?
+3. Kumb on ilmajaamade puhul kasutusel, küsimine või saatmine? Kes alustab ühendust?
 
-Oota üks minut ja salvesta iga seadme viimase sõnumi aeg:
-
-```bash
-ssh proxmox1 "~/prometheus/iq query --database seire 'SELECT masin, max(time) AS viimane FROM kliima GROUP BY masin'" > logid/n7-rike.txt
-cat logid/n7-rike.txt
-```
-
-??? success "Oodatav tulemus"
-    Viga ei ole kuskil. `proxmox3` viimane aeg on lihtsalt umbes minuti võrra vanem kui `proxmox2` oma. Grafana paneelil `proxmox3` joon lõpeb. Prometheus märkaks node_exporteri peatumist mõõdikuga `up`, aga InfluxDB ei tea, et `proxmox3` peaks andmeid saatma.
-
-Käivita saatja uuesti:
-
-```bash
-ssh proxmox3 "sudo systemctl start saatja"
-```
-
-## Osa 11 · Kokkuvõte
-
-Vasta README jaotises **Osa 11**:
-
-1. Miks saadavad andurid sõnumi MQTT vahendajale, mitte otse InfluxDB-sse?
-2. Kuidas said osas 10 teada, et `proxmox3` enam ei saada? Kuidas teeks selle kohta alarmi?
-3. Miks on ilmajaama joonel punkt kord tunnis, kuigi Telegraf loeb andmeid iga 10 minuti järel?
-
-Teenused võivad pärast praktikumi seisma jääda: `ssh proxmox1 "cd ~/prometheus && docker compose stop telegraf mosquitto influxdb3"` ja `ssh proxmox2 "sudo systemctl stop saatja"`, sama `proxmox3`-s.
+Teenused võivad pärast praktikumi seisma jääda: `ssh proxmox1 "cd ~/prometheus && docker compose stop telegraf influxdb3"`.
 
 ??? note "Kontrollnimekiri"
     - [ ] InfluxDB töötab, token on failis `saladus/influx.env` ainult `proxmox1`-s, andmebaas `seire` on 30-päevase säilitusajaga.
     - [ ] Andmebaasis `naidis` on kodu andurite ja ilmajaamade näidisandmed, fail `logid/n7-naidis.txt`.
-    - [ ] Telegraf kirjutab tabelisse `ilm` ilmajaamade vaatlused.
-    - [ ] Mosquitto töötab ja Telegraf kirjutab sõnumid tabelisse `kliima`.
-    - [ ] `proxmox2` ja `proxmox3` teenus `saatja` töötab, paigaldatud playbook'iga.
+    - [ ] Telegraf kirjutab tabelisse `ilm` ilmajaamade vaatlused, fail `logid/n7-ilm.txt`.
     - [ ] Grafanas on kaks InfluxDB andmeallikat, töölaual temperatuuri graafik ja kaart, töölaud on failis `konf/toolaud-n7.json`.
-    - [ ] Failides `logid/n7-ilm.txt`, `logid/n7-kliima.txt` ja `logid/n7-rike.txt` on päringute väljundid.
     - [ ] Tokenit ei ole repositooriumis.
 
 ## Töö esitamine
 
-Repositooriumis on Compose'i projekt, Telegrafi ja Mosquitto seaded, anduri skript ja playbook, Grafana andmeallikad ja töölaud, tõendid ja README vastused. Kontrolli enne lisamist, et tokenit ei ole ühelgi failil:
+Repositooriumis on Compose'i projekt, Telegrafi seaded, Grafana andmeallikad ja töölaud, tõendid ja README vastused. Kontrolli enne lisamist, et tokenit ei ole ühelgi failil:
 
 ```bash
 grep -rl "apiv3_" . --exclude-dir=.git || echo "tokenit pole"
@@ -844,17 +582,69 @@ Tulemuse näed Classroom 50-s.
 
 ## Lisaülesanded
 
-??? example "1 · Tuul ja rõhk"
+??? example "1 · MQTT ja oma andurid"
+    Andurid saadavad sõnumi tavaliselt **MQTT vahendajale** (broker), kust Telegraf selle loeb ([loengu osa 5](lecture.md#5-andurid-ja-mqtt)). Siin on `proxmox2` ja `proxmox3` andurid.
+
+    **Mosquitto.** Loo fail `konf/mosquitto/mosquitto.conf` kahe reaga `listener 1883` ja `allow_anonymous true`. Lisa Compose'i faili teenus `mosquitto`: image `eclipse-mosquitto:2`, port `1883:1883`, see fail konteineris `/mosquitto/config/mosquitto.conf`. Laborivõrgus on parool välja lülitatud, töökohas lisatakse kasutajad ja TLS ([Authentication methods](https://mosquitto.org/documentation/authentication-methods/)).
+
+    **Telegraf tellib.** Lisa `konf/telegraf/telegraf.conf` faili sisend ([MQTT Consumer](https://docs.influxdata.com/telegraf/v1/input-plugins/mqtt_consumer/)):
+
+    ```toml
+    [[inputs.mqtt_consumer]]
+      servers = ["tcp://mosquitto:1883"]
+      topics = ["andurid/+/kliima"]
+      data_format = "json"
+      name_override = "kliima"
+
+      [[inputs.mqtt_consumer.topic_parsing]]
+        topic = "andurid/+/kliima"
+        tags = "_/masin/_"
+    ```
+
+    **Üks sõnum käsitsi.** Kopeeri failid, käivita `docker compose up -d mosquitto` ja `docker compose restart telegraf`. Telli ühes terminalis kõik teemad ja saada teises sõnum:
+
+    ```bash
+    ssh proxmox1 "cd ~/prometheus && docker compose exec mosquitto mosquitto_sub -v -t 'andurid/#'"
+    ssh proxmox1 "cd ~/prometheus && docker compose exec mosquitto mosquitto_pub -t andurid/katse/kliima -m '{\"temperatuur\": 21.5, \"niiskus\": 40}'"
+    ssh proxmox1 "~/prometheus/iq query --database seire 'SELECT * FROM kliima'"
+    ```
+
+    **Andurid masinates.** Paigalda `proxmox2`-sse ja `proxmox3`-sse pakett `mosquitto` (EPEL-i hoidlast) ja skript `saatja.sh`, mis saadab iga 10 sekundi järel sõnumi teemasse `andurid/<hostinimi>/kliima`. Tee sellest playbook'iga systemd teenus `saatja`, nagu N5-s node_exporterist.
+
+    ```bash
+    #!/bin/bash
+    # Serveriruumi anduri jäljendus: temperatuur 20-24 °C, niiskus 35-45%
+    VAHENDAJA="$1"
+    MASIN=$(hostname -s)
+    while true; do
+      T=$(( 200 + RANDOM % 40 ))
+      N=$(( 35 + RANDOM % 11 ))
+      mosquitto_pub -h "$VAHENDAJA" -t "andurid/$MASIN/kliima" \
+        -m "{\"temperatuur\": ${T:0:2}.${T:2:1}, \"niiskus\": $N}"
+      sleep 10
+    done
+    ```
+
+    Lisa Grafana temperatuuri paneelile anduri `proxmox2` joon. Kumb joon on tihedam ja miks?
+
+??? example "2 · Andur vaikib"
+    Eeldus on lisaülesanne 1. Peata `proxmox3` andur (`sudo systemctl stop saatja`) ja oota minut. Leia SQL-iga iga masina viimase sõnumi aeg:
+
+    ```sql
+    SELECT masin, max(time) AS viimane FROM kliima GROUP BY masin
+    ```
+
+    Prometheus märkaks peatunud node_exporterit mõõdikuga `up`. Mida näitab InfluxDB? Tee Grafanas alarmireegel, mis annab teate olekus **No data** ([No data and error handling](https://grafana.com/docs/grafana/latest/alerting/fundamentals/alert-rule-evaluation/nodata-and-error-states/)), ja käivita andur uuesti.
+
+??? example "3 · Tuul ja rõhk"
     Ilmajaamade XML-is on ka tuule kiirus (`windspeed`) ja õhurõhk (`airpressure`), aga mitte igas jaamas. Lisa need väljad nii, et tühjad väärtused ei tekita viga. Üks võimalus on teine plokk `[[inputs.http.xpath]]` teise tabeli nime ja oma `metric_selection` tingimusega.
 
-??? example "2 · Serveri mõõdikud Telegrafiga"
+??? example "4 · Serveri mõõdikud Telegrafiga"
     Telegraf kogub ka serveri mõõdikuid nagu node_exporter. Paigalda Telegraf InfluxData pakihoidlast `proxmox2`-sse ([Install Telegraf](https://docs.influxdata.com/telegraf/v1/install/)) sisenditega `cpu`, `mem` ja `disk` ning väljundiga `outputs.influxdb_v3` aadressile `http://<proxmox1-IP>:8181`. Token pane faili `/etc/default/telegraf` (`INFLUX_TOKEN=...`), seadistusfailis on `${INFLUX_TOKEN}`. Võrdle Grafanas `proxmox2` saadaval mälu Prometheusest ja InfluxDB-st.
 
-??? example "3 · Explorer"
-    InfluxDB 3 veebiliides on **Explorer** ([InfluxDB 3 Explorer](https://docs.influxdata.com/influxdb3/explorer/)). Leia paigaldusjuhendist ([Install Explorer](https://docs.influxdata.com/influxdb3/explorer/install/)), kuidas see Dockeris käivitada, ja lisa see teenusena faili `konf/compose.yaml`. Ühenda Explorer InfluxDB-ga ja käivita seal osa 8 päringud. Mida saab Exploreris teha, mida Grafanas ei saa?
+??? example "5 · Explorer"
+    InfluxDB 3 veebiliides on **Explorer** ([InfluxDB 3 Explorer](https://docs.influxdata.com/influxdb3/explorer/)). Leia paigaldusjuhendist ([Install Explorer](https://docs.influxdata.com/influxdb3/explorer/install/)), kuidas see Dockeris käivitada, ja lisa see teenusena faili `konf/compose.yaml`. Ühenda Explorer InfluxDB-ga ja käivita seal osade 4 ja 5 päringud. Mida saab Exploreris teha, mida Grafanas ei saa?
 
-??? example "4 · Processing Engine"
-    InfluxDB 3 saab käivitada Pythoni pluginaid andmebaasi sees ([Processing Engine](https://docs.influxdata.com/influxdb3/core/plugins/), [Get started: Process data](https://docs.influxdata.com/influxdb3/core/get-started/process/)). Ametlikus Dockeri image'is on pluginate kaust keskkonnamuutujaga `INFLUXDB3_PLUGIN_DIR=/plugins` juba määratud. Vali InfluxData [pluginate kogust](https://github.com/influxdata/influxdb3_plugins) tihendamise (downsampling) plugin ja seadista trigger ajakavaga ([create trigger](https://docs.influxdata.com/influxdb3/core/reference/cli/influxdb3/create/trigger/)), mis kirjutab tabeli `kliima` minutikeskmised andmebaasi `seire_minut`. Kontrolli SQL-iga, mitu rida on mõlemas tabelis 10 minuti kohta.
+??? example "6 · Processing Engine"
+    InfluxDB 3 saab käivitada Pythoni pluginaid andmebaasi sees ([Processing Engine](https://docs.influxdata.com/influxdb3/core/plugins/), [Get started: Process data](https://docs.influxdata.com/influxdb3/core/get-started/process/)). Ametlikus Dockeri image'is on pluginate kaust keskkonnamuutujaga `INFLUXDB3_PLUGIN_DIR=/plugins` juba määratud. Vali InfluxData [pluginate kogust](https://github.com/influxdata/influxdb3_plugins) keskmistamise (downsampling) plugin ja seadista trigger ajakavaga ([create trigger](https://docs.influxdata.com/influxdb3/core/reference/cli/influxdb3/create/trigger/)), mis kirjutab tabeli `kliima` (lisaülesanne 1) minutikeskmised andmebaasi `seire_minut`. Kontrolli SQL-iga, mitu rida on mõlemas tabelis 10 minuti kohta.
 
-??? example "5 · Alarm vaikivale andurile"
-    Tee Grafanas alarmireegel andmeallikaga **InfluxDB SQL** ([Grafana Alerting](https://grafana.com/docs/grafana/latest/alerting/)), mis kontrollib iga anduri viimast sõnumit. Seadista olek **No data** nii, et see annab teate ([No data and error handling](https://grafana.com/docs/grafana/latest/alerting/fundamentals/alert-rule-evaluation/nodata-and-error-states/)). Peata `proxmox3` andur ja vaata, millal reegel muutub.
