@@ -192,10 +192,13 @@ Kirjuta veel kaks rida: üks sama ruumiga ja teine `ruum=PH-301`. Tee siis päri
 **Ennusta:** kirjutad kaks rida sama sildi ja sama ajaga, aga eri temperatuuriga. Mitu rida jääb tabelisse ja milline temperatuur?
 
 ```bash
-ssh proxmox1 "~/prometheus/iq write --database seire 'kliima,ruum=PH-301 temperatuur=20,niiskus=35 1796292000000000000'"
-ssh proxmox1 "~/prometheus/iq write --database seire 'kliima,ruum=PH-301 temperatuur=25,niiskus=35 1796292000000000000'"
+T=$(date +%s)000000000
+ssh proxmox1 "~/prometheus/iq write --database seire 'kliima,ruum=PH-301 temperatuur=20,niiskus=35 $T'"
+ssh proxmox1 "~/prometheus/iq write --database seire 'kliima,ruum=PH-301 temperatuur=25,niiskus=35 $T'"
 ssh proxmox1 "~/prometheus/iq query --database seire \"SELECT * FROM kliima WHERE ruum = 'PH-301'\""
 ```
+
+Muutuja `T` on praegune aeg nanosekundites, et mõlemal real oleks täpselt sama aeg.
 
 ??? success "Oodatav tulemus"
     Selle ajaga on üks rida ja temperatuur on 25. Sama sildi ja sama ajaga rida kirjutatakse üle, sest see on sama punkt. Osas 6 selgitab see, miks ilmajaama joonel on punkt kord tunnis.
