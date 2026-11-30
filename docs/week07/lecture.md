@@ -6,7 +6,7 @@ tags:
   - Loeng
 ---
 
-# Loeng: agent saadab mõõdikud
+# Loeng: andurid saadavad andmed
 
 N5-s ja N6-s küsis Prometheus iga 15 sekundi järel serveritelt mõõdikuid. Täna on andmed teistsugused: ilmajaamad, temperatuuriandurid ja muud seadmed, mis saadavad väärtusi ise. Selliste andmete jaoks on loodud eraldi andmebaasid ja nende tuntuim esindaja on InfluxDB.
 
@@ -44,7 +44,7 @@ Vahe on oluline kahes kohas. Regulaarses aegreas on puuduv punkt märk probleemi
 Relatsioonilises andmebaasis nagu PostgreSQL või MySQL hoitakse praegust seisu. Kasutajate tabelis on iga kasutaja üks kord ja kui ta muudab e-posti aadressi, muudetakse sama rida. Aegrea tabelis on iga mõõtmine eraldi rida ja ridu tuleb pidevalt juurde.
 
 <figure markdown="span">
-  ![Vasakul relatsiooniline tabel kasutajad, veerud nimi, e-post, roll, kolm rida, iga kasutaja üks kord, rida muudetakse. Paremal aegrea tabel andur, veerud aeg, seade, temperatuur, kuus rida, iga 10 sekundi järel uus rida, vanu ridu ei muudeta](../images/n07_tabelid.svg)
+  ![Vasakul relatsiooniline tabel kasutajad, veerud nimi, e-post, roll, kolm rida, iga kasutaja üks kord, rida muudetakse. Paremal aegrea tabel kliima, veerud aeg, masin, temperatuur, kuus rida, iga 10 sekundi järel uus rida, vanu ridu ei muudeta](../images/n07_tabelid.svg)
   <figcaption>Joonis 7.2. Relatsiooniline tabel hoiab seisu, aegrea tabel hoiab ajalugu (Talvik, 2026).</figcaption>
 </figure>
 
@@ -167,7 +167,7 @@ Töökohtades kasutatakse InfluxDB kõrval sageli Grafanat. Seda komplekti nimet
 Üks InfluxDB server võib hoida mitut **andmebaasi**. Igas andmebaasis on **tabelid** ja igas tabelis on ühte liiki mõõtmised. Praktikumis on kaks andmebaasi: `seire` tegelike andmete jaoks ja `naidis` InfluxData näidisandmete jaoks.
 
 <figure markdown="span">
-  ![InfluxDB server proxmox1-s. Sellest kaks haru: andmebaas seire säilitusajaga 30 päeva, milles tabelid ilm, andur ja katse; andmebaas naidis ilma säilitusajata, milles tabelid home ja weather](../images/n07_andmemudel.svg)
+  ![InfluxDB server proxmox1-s. Sellest kaks haru: andmebaas seire säilitusajaga 30 päeva, milles tabelid ilm, kliima ja katse; andmebaas naidis ilma säilitusajata, milles tabelid home ja weather](../images/n07_andmemudel.svg)
   <figcaption>Joonis 7.7. Server, andmebaasid ja tabelid praktikumis (Talvik, 2026).</figcaption>
 </figure>
 
@@ -201,11 +201,11 @@ InfluxDB dokumentatsioonis ja juhendites kasutatakse nende osade kohta täpsemai
 
 ### 4.3 Seeria on graafikul üks joon
 
-**Seeria** on kõik punktid, millel on sama tabel ja sama siltide kogum. Graafikul on iga seeria üks joon. Tabelis `andur` on kaks seeriat, `seade=proxmox2` ja `seade=proxmox3`, ja temperatuuri graafikul on kaks joont.
+**Seeria** on kõik punktid, millel on sama tabel ja sama siltide kogum. Graafikul on iga seeria üks joon. Tabelis `kliima` on kaks seeriat, `masin=proxmox2` ja `masin=proxmox3`, ja temperatuuri graafikul on kaks joont.
 
 <figure markdown="span">
-  ![Graafik andur temperatuur ajas. Kaks joont: sinine seade=proxmox2 kõigub 21 ja 23 kraadi vahel, oranž seade=proxmox3 kõigub 22 ja 24 kraadi vahel. Paremal legend: iga siltide kogum on eraldi seeria ja eraldi joon](../images/n07_seeriad.svg)
-  <figcaption>Joonis 7.9. Tabelis andur on kaks seeriat ja graafikul kaks joont (Talvik, 2026).</figcaption>
+  ![Graafik kliima temperatuur ajas. Kaks joont: sinine masin=proxmox2 kõigub 21 ja 23 kraadi vahel, oranž masin=proxmox3 kõigub 22 ja 24 kraadi vahel. Paremal legend: iga siltide kogum on eraldi seeria ja eraldi joon](../images/n07_seeriad.svg)
+  <figcaption>Joonis 7.9. Tabelis kliima on kaks seeriat ja graafikul kaks joont (Talvik, 2026).</figcaption>
 </figure>
 
 Kui sildiks panna midagi, millel on palju väärtusi, tekib palju seeriaid. Seeriate arvu nimetatakse **kardinaalsuseks**. 150 ilmajaama annab 150 seeriat ja see on väike arv. Kui sildiks panna kasutaja ID või IP-aadress, võib seeriaid olla miljoneid ja andmebaas muutub aeglaseks. Sama reegel kehtis Prometheuse siltide kohta.
@@ -276,7 +276,7 @@ Saatja ja tellija ei tea teineteisest. Andur ei tea, kas sõnumi loeb Telegraf, 
     | Mõiste | Tähendus | Praktikumis |
     |---|---|---|
     | vahendaja (broker) | server, mis võtab sõnumid vastu ja edastab tellijatele | Mosquitto `proxmox1`-s, port 1883 |
-    | avaldaja (publisher) | seade, mis saadab sõnumi | `andur.sh` `proxmox2`-s ja `proxmox3`-s |
+    | avaldaja (publisher) | seade, mis saadab sõnumi | `saatja.sh` `proxmox2`-s ja `proxmox3`-s |
     | tellija (subscriber) | programm, mis loeb teema sõnumeid | Telegraf, `mosquitto_sub` |
     | teema (topic) | sõnumi aadress kaldkriipsudega | `andurid/proxmox2/kliima` |
     | sõnum (payload) | sõnumi sisu, sageli JSON | `{"temperatuur": 22.1, "niiskus": 38}` |
@@ -321,10 +321,10 @@ Telegraf oskab lugeda ka andmeid, mis ei ole mõeldud seireks. Keskkonnaagentuur
 InfluxDB 3 päringukeel on **SQL**, sama keel, mida kasutatakse relatsioonilistes andmebaasides ([SQL](https://docs.influxdata.com/influxdb3/core/query-data/sql/)). Iga tabeli veerg `time` on mõõtmise aeg, sildid ja väljad on tavalised veerud:
 
 ```sql
-SELECT seade, round(avg(temperatuur), 1) AS keskmine
-FROM andur
+SELECT masin, round(avg(temperatuur), 1) AS keskmine
+FROM kliima
 WHERE time > now() - INTERVAL '5 minutes'
-GROUP BY seade
+GROUP BY masin
 ```
 
 Ajaga arvutamiseks on eraldi funktsioonid. `date_bin(INTERVAL '1 hour', time)` jagab aja võrdseteks vahemikeks, `date_trunc('month', time)` ümardab kuu alguseni ([Time and date functions](https://docs.influxdata.com/influxdb3/core/reference/sql/functions/time-and-date/)).
@@ -332,10 +332,10 @@ Ajaga arvutamiseks on eraldi funktsioonid. `date_bin(INTERVAL '1 hour', time)` j
 ??? note "Tabel 7.6. Sama küsimus PromQL-is ja SQL-is"
     | Küsimus | PromQL | SQL |
     |---|---|---|
-    | viimane väärtus igast seadmest | `temperatuur` | `SELECT seade, temperatuur FROM andur WHERE time > now() - INTERVAL '1 minute'` |
+    | viimane väärtus igast seadmest | `temperatuur` | `SELECT masin, temperatuur FROM kliima WHERE time > now() - INTERVAL '1 minute'` |
     | keskmine viimase 5 minuti jooksul | `avg_over_time(temperatuur[5m])` | `avg(temperatuur)` koos `WHERE time > now() - INTERVAL '5 minutes'` |
     | tunni keskmised | `avg_over_time(...[1h])` graafikul | `GROUP BY date_bin(INTERVAL '1 hour', time)` |
-    | seadme viimane mõõtmine | `timestamp(up)` | `SELECT seade, max(time) FROM andur GROUP BY seade` |
+    | seadme viimane mõõtmine | `timestamp(up)` | `SELECT masin, max(time) FROM kliima GROUP BY masin` |
 
 InfluxDB 3 nõuab igal päringul **tokenit**. Esimene token on administraatori token, mis luuakse käsuga `influxdb3 create token --admin` ja mida näidatakse ainult üks kord ([Admin token](https://docs.influxdata.com/influxdb3/core/admin/tokens/admin/)). Kuni esimest tokenit pole, annab server selle igaühele, kes seda küsib. Seepärast avatakse port võrku alles pärast tokeni loomist.
 
@@ -383,7 +383,7 @@ Saatmise mudelis ei tea InfluxDB, et andur peaks andmeid saatma. Kui andur peatu
     InfluxDB-s on 50 anduri andmed. Ühe anduri aku sai eile tühjaks. Kuidas sa seda SQL-iga leiad?
 
     ??? success "Vastus"
-        Päring `SELECT seade, max(time) AS viimane FROM andur GROUP BY seade ORDER BY viimane` näitab iga anduri viimast mõõtmist. Tühja akuga anduri aeg on teistest palju vanem.
+        Päring `SELECT masin, max(time) AS viimane FROM kliima GROUP BY masin ORDER BY viimane` näitab iga anduri viimast mõõtmist. Tühja akuga anduri aeg on teistest palju vanem.
 
 ??? abstract "Kokkuvõte"
     | Mõiste | Lühidalt |

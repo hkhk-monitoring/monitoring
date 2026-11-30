@@ -57,7 +57,7 @@ Masina näidud → keskne kogumine → päringud ja alarmid → rikke uurimine
 | N4 | [Agent suhtleb serveriga](week04/lecture.md) | Zabbix agent 2, Ansible |
 | N5 | [Server küsib mõõdikuid](week05/lecture.md) | Prometheus, node_exporter, PromQL |
 | N6 | [Töölaud ja alarm](week06/lecture.md) | Grafana, Alertmanager |
-| N7 | [Agent saadab mõõdikud](week07/lecture.md) | Telegraf, InfluxDB 3, Grafana (TIG) |
+| N7 | [Andurid saadavad andmed](week07/lecture.md) | InfluxDB 3, Telegraf, MQTT, Grafana |
 | N8 | Logid sildi järgi | Loki, Grafana Alloy |
 | N9 | Logid täisotsinguga | OpenSearch |
 | N10 | Päringu teekond | OpenTelemetry, Jaeger |
