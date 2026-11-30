@@ -43,6 +43,11 @@ sildid:
     - GitHub Actions
     - Monitooring
     - Zabbix
+    - Prometheus
+    - Grafana
+    - Alertmanager
+    - Telegraf
+    - InfluxDB
     - Logid
     - Proxmox
     - Virtualiseerimine
