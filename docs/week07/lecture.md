@@ -119,7 +119,7 @@ Töökohtades kasutatakse InfluxDB kõrval sageli Grafanat. Seda komplekti nimet
 
 ### 2.4 Kus InfluxDB-d kasutatakse
 
-Prometheus ja InfluxDB ei ole konkurendid, need sobivad eri olukordadesse. Kubernetese klaster, kus iga teenus avaldab `/metrics` lehe, on Prometheuse tüüpiline koht. Tootmisliin, kus andurid saadavad andmeid MQTT kaudu (kerge sõnumiprotokoll), on InfluxDB tüüpiline koht: andurid saadavad MQTT brokerisse, Telegraf loeb sealt ja kirjutab InfluxDB-sse. Paljudes ettevõtetes on mõlemad kasutusel.
+Prometheus ja InfluxDB ei ole konkurendid, need sobivad eri olukordadesse. Kubernetese klaster, kus iga teenus avaldab `/metrics` lehe, on Prometheuse tüüpiline koht. Tootmisliin, kus andurid saadavad andmeid MQTT kaudu (kerge sõnumiprotokoll), on InfluxDB tüüpiline koht: andurid saadavad MQTT brokerisse, Telegraf loeb sealt ja kirjutab InfluxDB-sse. Paljudes ettevõtetes on mõlemad kasutusel. Kui eesmärk on ainult serverite ja võrguseadmete seire, sobib tavaliselt paremini Prometheus. InfluxDB ei sobi ka andmetele, mis ei ole mõõdikud, näiteks dokumentidele, kasutajaprofiilidele või sõnumitele ([When not to use InfluxDB](https://www.stackhero.io/en-CA/services/InfluxDB/documentations/Introduction/When-not-to-use-InfluxDB)).
 
 ??? note "Tabel 7.4. Prometheus ja InfluxDB"
     | | Prometheus | InfluxDB ja Telegraf |
