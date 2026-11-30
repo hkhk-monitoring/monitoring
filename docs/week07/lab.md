@@ -165,13 +165,15 @@ ssh proxmox1 "~/prometheus/iq create database --retention-period 30d seire"
 
 Taust: [loengu osad 1 ja 4](lecture.md#4-tabel-silt-ja-vali). Osa lõpuks oled kirjutanud ühe rea ja saanud selle tagasi. See on praktikumi kõige tähtsam samm: näed, mis kujul andmed aegrea andmebaasi jõuavad. Kirjuta serveriruumi temperatuur ja niiskus ühe reana. Tabelit `kliima` ei pea ette looma, see tekib esimese reaga:
 
+**Ennusta:** reas ei ole aega. Mis aja saab rida andmebaasis?
+
 ```bash
 ssh proxmox1 "~/prometheus/iq write --database seire 'kliima,ruum=serveriruum temperatuur=21.5,niiskus=40'"
 ssh proxmox1 "~/prometheus/iq query --database seire 'SELECT * FROM kliima'"
 ```
 
 ??? success "Oodatav tulemus"
-    Tabelis on veerud `niiskus`, `ruum`, `temperatuur` ja `time` ning üks rida. `ruum` on silt, `temperatuur` ja `niiskus` on väljad. Aja pani InfluxDB ise, sest reas seda ei olnud.
+    Tabelis on veerud `niiskus`, `ruum`, `temperatuur` ja `time` ning üks rida. `ruum` on silt, `temperatuur` ja `niiskus` on väljad. Aja pani InfluxDB ise: see on hetk, kui rida vastu võeti.
 
 Kirjuta veel kaks rida: üks sama ruumiga ja teine `ruum=PH-301`. Tee siis päring, mis näitab iga ruumi keskmist temperatuuri.
 
@@ -186,6 +188,17 @@ Kirjuta veel kaks rida: üks sama ruumiga ja teine `ruum=PH-301`. Tee siis päri
     ```
 
     Kolm rida on kolm punkti. Kaks ruumi on kaks seeriat: graafikul oleks kaks joont.
+
+**Ennusta:** kirjutad kaks rida sama sildi ja sama ajaga, aga eri temperatuuriga. Mitu rida jääb tabelisse ja milline temperatuur?
+
+```bash
+ssh proxmox1 "~/prometheus/iq write --database seire 'kliima,ruum=PH-301 temperatuur=20,niiskus=35 1796292000000000000'"
+ssh proxmox1 "~/prometheus/iq write --database seire 'kliima,ruum=PH-301 temperatuur=25,niiskus=35 1796292000000000000'"
+ssh proxmox1 "~/prometheus/iq query --database seire \"SELECT * FROM kliima WHERE ruum = 'PH-301'\""
+```
+
+??? success "Oodatav tulemus"
+    Selle ajaga on üks rida ja temperatuur on 25. Sama sildi ja sama ajaga rida kirjutatakse üle, sest see on sama punkt. Osas 6 selgitab see, miks ilmajaama joonel on punkt kord tunnis.
 
 **Ennusta:** andmebaasi `seire` säilitusaeg on 30 päeva. Mis juhtub, kui kirjutad rea, mille aeg on 2022. aastast?
 
@@ -354,7 +367,7 @@ Lisa teine päring (**Add query**) jaamaga, mille valid ise, näiteks oma koduko
 **Ennusta:** mitu joont tuleb, kui lisad kolmanda jaama?
 
 ??? success "Oodatav tulemus"
-    Paneelil on kaks joont, iga jaam on oma seeria. Kolmas jaam annaks kolmanda joone. Ilmajaamad mõõdavad kord tunnis, seega on alguses kummalgi joonel üks punkt ja graafik täieneb iga tunniga.
+    Paneelil on kaks joont, iga jaam on oma seeria. Kolmas jaam annaks kolmanda joone. Ilmajaamad mõõdavad kord tunnis. Telegraf loeb faili iga 10 minuti järel, aga sama jaama ja sama ajaga rida kirjutatakse üle nagu osas 3, seega tuleb uus punkt kord tunnis.
 
 ## Osa 7 · Kokkuvõte
 
