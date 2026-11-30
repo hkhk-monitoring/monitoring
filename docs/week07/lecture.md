@@ -203,7 +203,7 @@ Reaprotokolli saab saata ka ilma Telegrafita, näiteks `curl`-iga. Praktikumis k
 
 ## 5. InfluxDB 3 ja SQL
 
-InfluxDB 3 Core töötab ühe protsessina. Andmed on andmebaasides, andmebaasis on tabelid. Tabel tekib esimese kirjutatud reaga ise, skeemi ei pea ette kirjeldama.
+InfluxDB 3 Core töötab ühe protsessina ja on mõeldud värskete andmete jälgimiseks. Pikaajalise ajaloo analüüs, kõrge käideldavus ja lugemiskoopiad on tasulises Enterprise versioonis ([Get started with InfluxDB 3 Core](https://docs.influxdata.com/influxdb3/core/get-started/)). Andmed on andmebaasides, andmebaasis on tabelid. Tabel tekib esimese kirjutatud reaga ise, skeemi ei pea ette kirjeldama. Andmebaas vastab InfluxDB 2 mõistele *bucket* ja tabel vanemate versioonide mõistele *measurement*. Tabeli sildid ja aeg moodustavad selle primaarvõtme ning siltide veerge hiljem muuta ei saa. Seepärast tasub sildid enne esimest kirjutamist läbi mõelda.
 
 Päringukeel on **SQL**, sama keel, mida kasutatakse relatsioonilistes andmebaasides ([SQL](https://docs.influxdata.com/influxdb3/core/query-data/sql/)). Iga tabeli veerg `time` on mõõtmise aeg, sildid ja väljad on tavalised veerud:
 
@@ -223,7 +223,7 @@ GROUP BY host
 
 **Säilitusaeg** (retention period) ütleb, kui kaua andmeid hoitakse. InfluxDB 3-s määratakse see andmebaasi loomisel (`--retention-period 30d`), vanemad andmed kustutatakse ise. Prometheuses on säilitusaeg serveri käivitusvõti `--storage.tsdb.retention.time`, vaikimisi 15 päeva. Pikaajalise ajaloo jaoks tehakse **tihendamist** (downsampling): sekunditäpsusega andmeid hoitakse lühikest aega, minuti- või tunnikeskmisi kaua.
 
-InfluxDB 3 nõuab igal päringul **tokenit**. Esimene token on administraatori token, mis luuakse käsuga `influxdb3 create token --admin` ja mida näidatakse ainult üks kord ([Admin token](https://docs.influxdata.com/influxdb3/core/admin/tokens/admin/)). Seda kasutavad praktikumis Telegraf (kirjutamiseks), Grafana ja käsurida (lugemiseks).
+InfluxDB 3 nõuab igal päringul **tokenit**. Esimene token on administraatori token, mis luuakse käsuga `influxdb3 create token --admin` ja mida näidatakse ainult üks kord ([Admin token](https://docs.influxdata.com/influxdb3/core/admin/tokens/admin/)). Seda kasutavad praktikumis Telegraf (kirjutamiseks), Grafana ja käsurida (lugemiseks). Kuni esimest tokenit pole, annab server selle igaühele, kes seda küsib. Seepärast avatakse port võrku alles pärast tokeni loomist või antakse serverile token failist juba käivitamisel.
 
 ??? question "Kontrolli ennast"
     Miks ei ole InfluxDB-s vaja teha `CREATE TABLE mem`?

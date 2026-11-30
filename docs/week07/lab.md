@@ -9,7 +9,7 @@ tags:
 
 # Praktikum: agent saadab mõõdikud
 
-N6-s töötasid `proxmox1`-s Prometheus ja Grafana. Täna lisad samasse Compose'i projekti InfluxDB 3 ja paigaldad Ansible'iga `proxmox2`-sse ja `proxmox3`-sse Telegrafi, mis saadab mõõdikud InfluxDB-sse. Lõpus on Grafanas sama masina mälu kahest allikast kõrvuti. Telegraf, InfluxDB ja Grafana koos on komplekt, mida nimetatakse TIG-iks.
+N6-s töötasid `proxmox1`-s Prometheus ja Grafana. Täna lisad samasse Compose'i projekti InfluxDB 3 ja paigaldad Ansible'iga `proxmox2`-sse ja `proxmox3`-sse Telegrafi, mis saadab mõõdikud InfluxDB-sse. Lõpus on Grafanas sama masina mälu kahest allikast kõrvuti. Telegrafi, InfluxDB ja Grafana komplekti nimi on TIG.
 
 Viimases osas peatad ühes masinas nii node_exporteri kui ka Telegrafi ja võrdled, kuidas kumbki süsteem seda näitab.
 
@@ -113,13 +113,13 @@ Lisa faili `konf/compose.yaml` teenus `influxdb3`:
           - --object-store=file
           - --data-dir=/var/lib/influxdb3
         ports:
-          - "8181:8181"
+          - "127.0.0.1:8181:8181"
         volumes:
           - influxdb-data:/var/lib/influxdb3
         restart: unless-stopped
     ```
 
-Lisa `influxdb-data` ka faili lõpus olevasse plokki `volumes:`. Võti `--object-store=file` tähendab, et andmed on kettal kaustas `--data-dir`. Suures paigalduses võivad need olla S3-sarnases objektihoidlas.
+Lisa `influxdb-data` ka faili lõpus olevasse plokki `volumes:`. Port on esialgu avatud ainult `proxmox1` sees (`127.0.0.1`). Kuni administraatori tokenit pole, annab InfluxDB selle igaühele, kes tokenit küsib. Kes selle saab, saab Processing Engine'i kaudu serveris koodi käivitada ([Set up InfluxDB 3 Core](https://docs.influxdata.com/influxdb3/core/get-started/setup/)). Võrku avad pordi pärast tokeni loomist. Võti `--object-store=file` tähendab, et andmed on kettal kaustas `--data-dir`. Suures paigalduses võivad need olla S3-sarnases objektihoidlas.
 
 Kopeeri failid `proxmox1`-sse ja käivita:
 
@@ -130,7 +130,7 @@ ssh proxmox1 "cd ~/prometheus && docker compose logs influxdb3 | tail -5"
 ```
 
 ??? success "Oodatav tulemus"
-    Konteiner `prometheus-influxdb3-1` on olekus `Up` ja logis on rida, et server kuulab aadressil `0.0.0.0:8181`.
+    Konteiner `prometheus-influxdb3-1` on olekus `Up` ja veerus `PORTS` on `127.0.0.1:8181->8181/tcp`.
 
 ??? warning "Kui konteiner taaskäivitub korduvalt"
     Vaata logi tervikuna: `ssh proxmox1 "cd ~/prometheus && docker compose logs influxdb3"`. Kui logis on `permission denied`, kontrolli, et andmeköide on nimega köide (`influxdb-data:`), mitte kaust (`./influxdb-data:`).
@@ -171,6 +171,16 @@ ssh proxmox1 "chmod +x ~/prometheus/iq && ~/prometheus/iq show databases"
 
 ??? success "Oodatav tulemus"
     Tabel, kus on üks rida `_internal`. Sinu andmebaasi veel ei ole.
+
+Nüüd on token olemas ja ilma selleta InfluxDB päringutele ei vasta. Muuda failis `konf/compose.yaml` teenuse `influxdb3` port kujule `"8181:8181"`, et Telegraf saaks `proxmox2`-st ja `proxmox3`-st andmeid saata. Kopeeri fail ja loo konteiner uuesti:
+
+```bash
+scp konf/compose.yaml proxmox1:prometheus/
+ssh proxmox1 "cd ~/prometheus && docker compose up -d influxdb3 && docker compose ps influxdb3"
+```
+
+??? success "Oodatav tulemus"
+    Veerus `PORTS` on `0.0.0.0:8181->8181/tcp`. Token jääb kehtima, sest see on andmeköites.
 
 ### 2.3 Andmebaas säilitusajaga
 
@@ -543,5 +553,5 @@ Tulemuse näed Classroom 50-s.
     InfluxDB 3 veebiliides on **Explorer** ([InfluxDB 3 Explorer](https://docs.influxdata.com/influxdb3/explorer/)). Leia paigaldusjuhendist ([Install Explorer](https://docs.influxdata.com/influxdb3/explorer/install/)), kuidas see Dockeris käivitada, ja lisa see teenusena faili `konf/compose.yaml`. Ühenda Explorer InfluxDB-ga (aadress `http://influxdb3:8181`, token, andmebaas `seire`) ja käivita seal osa 5 päring. Võrdle Grafanaga: mida saab Exploreris teha, mida Grafanas ei saa?
 
 ??? example "6 · Processing Engine"
-    InfluxDB 3 saab käivitada Pythoni pluginaid andmebaasi sees ([Processing Engine](https://docs.influxdata.com/influxdb3/core/plugins/)). Vali InfluxData [pluginate kogust](https://github.com/influxdata/influxdb3_plugins) tihendamise (downsampling) plugin. Seadista trigger ajakavaga ([create trigger](https://docs.influxdata.com/influxdb3/core/reference/cli/influxdb3/create/trigger/)), mis kirjutab tabeli `mem` minutikeskmised andmebaasi `seire_minut`. Kontrolli SQL-iga, mitu rida on mõlemas tabelis 10 minuti kohta.
+    InfluxDB 3 saab käivitada Pythoni pluginaid andmebaasi sees ([Processing Engine](https://docs.influxdata.com/influxdb3/core/plugins/), [Get started: Process data](https://docs.influxdata.com/influxdb3/core/get-started/process/)). Processing Engine töötab ainult siis, kui serveril on pluginate kaust (`--plugin-dir`). Ametlikus Dockeri image'is on see keskkonnamuutujaga `INFLUXDB3_PLUGIN_DIR=/plugins` juba määratud. Vali InfluxData [pluginate kogust](https://github.com/influxdata/influxdb3_plugins) tihendamise (downsampling) plugin. Seadista trigger ajakavaga ([create trigger](https://docs.influxdata.com/influxdb3/core/reference/cli/influxdb3/create/trigger/)), mis kirjutab tabeli `mem` minutikeskmised andmebaasi `seire_minut`. Kontrolli SQL-iga, mitu rida on mõlemas tabelis 10 minuti kohta.
 
