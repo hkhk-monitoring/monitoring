@@ -39,7 +39,7 @@ Täna lisad `proxmox1` Compose'i projekti aegrea andmebaasi InfluxDB 3. Kõigepe
 
 <figure markdown="span">
   ![Ilmateenistuse veebiserver internetis, sellelt loeb Telegraf proxmox1-s XML-i iga 10 minuti järel ja kirjutab InfluxDB-sse. Grafana küsib InfluxDB-lt andmeid. Hallilt lisaülesanne: proxmox2 ja proxmox3 saadavad sõnumi Mosquittole](../images/n07_topoloogia.svg)
-  <figcaption>Joonis 7.5. Praktikumi andmete teekond (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 7.8. Praktikumi andmete teekond (Talvik, 2026).</figcaption>
 </figure>
 
 Failid on näidatud tervikuna. Kui tuleb veateade, ava plokk, mis algab sõnaga **Kui**.

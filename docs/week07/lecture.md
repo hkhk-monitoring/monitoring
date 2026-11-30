@@ -75,7 +75,12 @@ N5-s küsis Prometheus igalt masinalt mõõdikuid: ühendust alustas keskserver.
     | kes alustab ühendust | keskserver | seade |
     | kui seade vaikib | Prometheus näeb viga (`up` on 0) | uusi ridu lihtsalt ei tule |
 
-Saatmine sobib, kui seade on tulemüüri taga, töötab ainult aeg-ajalt või kui andmed tulevad sündmuse peale.
+Saatmine sobib, kui seade on tulemüüri taga, töötab ainult aeg-ajalt või kui andmed tulevad sündmuse peale. Puudus on see, et vaikivat seadet ei näe veana: selle joon graafikul lihtsalt lõpeb.
+
+<figure markdown="span">
+  ![Graafik kahe joonega: ruum=serveriruum jätkub kogu aja, ruum=PH-301 lõpeb poole peal, kus andur peatus. Märge: viga ei tule, uusi ridu lihtsalt pole](../images/n07_vaikiv.svg)
+  <figcaption>Joonis 7.3. Andur vaikib (Talvik, 2026).</figcaption>
+</figure>
 
 Praktikumi osas 5 saadab Telegraf andmed InfluxDB-sse ([praktikum, osa 5](lab.md#osa-5-ilmajaamad)).
 
@@ -88,8 +93,8 @@ InfluxDB andmebaasis on tabelid. Tabelit ei pea ette looma, see tekib esimese ki
 - **väli** (field) on mõõdetud väärtus, näiteks `temperatuur=21.5`.
 
 <figure markdown="span">
-  ![Tabel ilm neljas veerus: time, jaam, temperatuur, niiskus. Veerg jaam on silt, veerud temperatuur ja niiskus on väljad](../images/n07_tabel.svg)
-  <figcaption>Joonis 7.3. Tabeli ilm veerud: aeg, silt ja väljad (Talvik, 2026).</figcaption>
+  ![Tabel kliima neljas veerus: time, ruum, temperatuur, niiskus. Veerg ruum on silt, veerud temperatuur ja niiskus on väljad](../images/n07_tabel.svg)
+  <figcaption>Joonis 7.4. Tabeli kliima veerud: aeg, silt ja väljad (Talvik, 2026).</figcaption>
 </figure>
 
 Lihtne reegel: **silt** vastab küsimusele „kust või mille kohta see tuli?“, **väli** küsimusele „mis väärtus mõõdeti?“ ([Schema design](https://docs.influxdata.com/influxdb3/core/write-data/best-practices/schema-design/)).
@@ -116,7 +121,7 @@ Kui paned graafikule kahe ruumi temperatuuri, tuleb kaks joont. Iga joon on üks
 
 <figure markdown="span">
   ![Graafik tabeli kliima temperatuurist ajas, kaks joont: ruum=serveriruum ja ruum=PH-301. Iga sildi väärtus on eraldi seeria ja eraldi joon](../images/n07_seeriad.svg)
-  <figcaption>Joonis 7.4. Kaks ruumi, kaks seeriat, kaks joont (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 7.5. Kaks ruumi, kaks seeriat, kaks joont (Talvik, 2026).</figcaption>
 </figure>
 
 ??? info "Loe juurde: kardinaalsus"
@@ -128,6 +133,11 @@ Andmed saadetakse InfluxDB-le tekstireana. Selle kuju nimi on **reaprotokoll** (
 kliima,ruum=serveriruum temperatuur=21.5,niiskus=40
 ```
 
+<figure markdown="span">
+  ![Reaprotokolli rida osadena: tabel kliima, koma, silt ruum=serveriruum, tühik, väljad temperatuur=21.5,niiskus=40, tühik ja aeg, mis võib puududa. Värvid samad nagu tabeli joonisel](../images/n07_reaprotokoll.svg)
+  <figcaption>Joonis 7.6. Reaprotokolli üks rida (Talvik, 2026).</figcaption>
+</figure>
+
 ??? question "Kontrolli ennast"
     Andur saadab temperatuuri, aku pinge ja oma seerianumbri. Mis on silt ja mis on väli?
 
@@ -138,7 +148,14 @@ Praktikumi osas 3 kirjutad just selle rea ja loed selle SQL-päringuga tagasi ([
 
 ## 5. Säilitusaeg
 
-Aegrida kasvab kogu aeg. **Säilitusaeg** (retention period) ütleb, kui kaua andmeid hoitakse, ja see määratakse andmebaasi loomisel, näiteks 30 päeva. Vanemad andmed kustuvad ise ja vanemaid ridu andmebaas vastu ei võta. Serveri mõõdikuid hoitakse tavaliselt mõni nädal, tööstuse andurite andmeid aastaid.
+Aegrida kasvab kogu aeg. **Säilitusaeg** (retention period) ütleb, kui kaua andmeid hoitakse, ja see määratakse andmebaasi loomisel, näiteks 30 päeva. Vanemad andmed kustuvad ise ja vanemaid ridu andmebaas vastu ei võta.
+
+<figure markdown="span">
+  ![Ajatelg 60 päeva tagasi kuni täna. Viimased 30 päeva on andmebaasis seire, vanem osa on punane: kustutatud, kirjutada ei saa](../images/n07_sailitus.svg)
+  <figcaption>Joonis 7.7. Säilitusaeg 30 päeva (Talvik, 2026).</figcaption>
+</figure>
+
+Serveri mõõdikuid hoitakse tavaliselt mõni nädal, tööstuse andurite andmeid aastaid.
 
 Praktikumi osa 3 lõpus proovid kirjutada vana rida ja osas 4 lood näidisandmete jaoks andmebaasi ilma säilitusajata ([praktikum, osa 4](lab.md#osa-4-naidisandmed)).
 

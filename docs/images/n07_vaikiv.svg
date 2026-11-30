@@ -1,0 +1,18 @@
+<svg viewBox="0 0 900 330" xmlns="http://www.w3.org/2000/svg" font-family="Inter, -apple-system, sans-serif">
+<defs><marker id="aff8f00" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#ff8f00"/></marker><marker id="a00796b" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#00796b"/></marker><marker id="a546e7a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#546e7a"/></marker><marker id="a1565c0" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#1565c0"/></marker><marker id="ac62828" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#c62828"/></marker><marker id="ab0bec5" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#b0bec5"/></marker></defs>
+<rect width="900" height="330" fill="#ffffff"/>
+<text x="450.0" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#263238">Andur vaikib</text>
+<line x1="90" y1="280" x2="820" y2="280" stroke="#263238" stroke-width="1.5"/>
+<line x1="90" y1="280" x2="90" y2="70" stroke="#263238" stroke-width="1.5"/>
+<text x="455" y="310" text-anchor="middle" font-size="12" fill="#455a64" >aeg</text>
+<text x="50" y="175" text-anchor="middle" font-size="12" fill="#455a64" transform="rotate(-90 50 175)">temperatuur, °C</text>
+<polyline points="100,112 114,105 129,97 144,85 158,78 172,77 187,89 202,90 216,78 230,77 245,77 260,87 274,88 288,95 303,94 318,92 332,105 346,113 361,119 376,108 390,100 404,110 419,101 434,111 448,108 462,118 477,132 492,122 506,130 520,138 535,124 550,114 564,120 578,107 593,106 608,101 622,109 636,97 651,92 666,79 680,77 694,82 709,86 724,95 738,105 752,117 767,122 782,119" fill="none" stroke="#1565c0" stroke-width="2.5"/>
+<polyline points="100,206 114,201 129,205 144,210 158,202 172,202 187,207 202,208 216,202 230,214 245,201 260,214 274,208 288,198 303,211 318,203 332,207 346,205 361,218 376,230 390,230 404,218 419,226 434,219" fill="none" stroke="#ff8f00" stroke-width="2.5"/>
+<line x1="433.5" y1="80" x2="433.5" y2="280" stroke="#c62828" stroke-dasharray="5 4"/>
+<text x="441.5" y="225" text-anchor="start" font-size="12" fill="#c62828" font-weight="700" >PH-301 andur peatus</text>
+<text x="441.5" y="243" text-anchor="start" font-size="12" fill="#546e7a" >viga ei tule, uusi ridu lihtsalt pole</text>
+<line x1="640" y1="235" x2="670" y2="235" stroke="#1565c0" stroke-width="3"/>
+<text x="676" y="239" text-anchor="start" font-size="11.5" fill="#263238" font-family="JetBrains Mono, Menlo, monospace">ruum=serveriruum</text>
+<line x1="640" y1="258" x2="670" y2="258" stroke="#ff8f00" stroke-width="3"/>
+<text x="676" y="262" text-anchor="start" font-size="11.5" fill="#263238" font-family="JetBrains Mono, Menlo, monospace">ruum=PH-301</text>
+</svg>
