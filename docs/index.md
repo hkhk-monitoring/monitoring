@@ -58,7 +58,7 @@ Masina näidud → keskne kogumine → päringud ja alarmid → rikke uurimine
 | N5 | [Server küsib mõõdikuid](week05/lecture.md) | Prometheus, node_exporter, PromQL |
 | N6 | [Töölaud ja alarm](week06/lecture.md) | Grafana, Alertmanager |
 | N7 | [Andurid saadavad andmed](week07/lecture.md) | InfluxDB 3, Telegraf, MQTT, Grafana |
-| N8 | Logid sildi järgi | Loki, Grafana Alloy |
+| N8 | [Logid sildi järgi](week08/lecture.md) | Loki, Grafana Alloy |
 | N9 | Logid täisotsinguga | OpenSearch |
 | N10 | Päringu teekond | OpenTelemetry, Jaeger |
 | N11 | Kolm sammast koos ja kas üldse töötab | Blackbox exporter, Uptime Kuma |

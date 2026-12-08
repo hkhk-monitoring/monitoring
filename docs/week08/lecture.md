@@ -1,0 +1,147 @@
+---
+tags:
+  - Monitooring
+  - Loki
+  - Loeng
+---
+
+# Loeng: logid sildi järgi
+
+N1-s saatsid kõigi masinate logid keskserverisse ja otsisid neist `grep`-iga. N5–N7 olid mõõdikud: numbrid ajas. Täna ühendad need kaks: logid lähevad Lokisse ja neid otsitakse Grafanas siltide järgi, samamoodi nagu Prometheuse mõõdikuid.
+
+??? abstract "Õpiväljundid"
+    Pärast loengut ja praktikumi oskad:
+
+    1. selgitada, miks logid kogutakse ühte kohta;
+    2. eristada logikirje silte ja teksti;
+    3. kirjeldada logi teekonda masinast Grafanasse: rsyslog, Alloy, Loki;
+    4. kirjutada LogQL-päringu, mis valib logid sildi järgi ja filtreerib teksti;
+    5. teha logidest graafiku, mis loeb kirjeid ajas.
+
+## 1. Logid ühes kohas
+
+Mõõdik ütleb, et midagi on valesti: protsessori kasutus on 100% või teenus ei vasta. Logi ütleb, mis juhtus: milline programm, millal ja mis veateatega. Rikke põhjust otsitakse tavaliselt logist.
+
+Kui masinaid on kolm, saab logisid vaadata igas masinas eraldi `journalctl`-iga. Kui masinaid on kolmkümmend, ei ole see enam võimalik. Pealegi võib rikkis masin olla välja lülitatud ja siis pole selle logi kättesaadav. Seepärast saadetakse logid keskserverisse kohe, kui need tekivad.
+
+N1 keskserver kirjutas iga masina iga programmi logi eraldi faili, näiteks `/var/log/remote/proxmox2/sshd.log`. Sealt otsimiseks pead teadma, mis kaustas ja failis kirje on. Loki hoiab sama infot andmebaasis ja otsing käib Grafanas ühe päringuga üle kõigi masinate.
+
+??? question "Kontrolli ennast"
+    Veebiserver ei vasta. Kas põhjuse leiad mõõdikust või logist?
+
+    ??? success "Vastus"
+        Mõõdik näitab, et server ei vasta ja millal see algas. Põhjus, näiteks vale seadistus või täis ketas, on kirjas logis. Tavaliselt vaadatakse mõlemat samal ajavahemikul.
+
+## 2. Silt ja tekst
+
+Igal logikirjel on aeg, tekst ja **sildid**. Silt ütleb, kust kirje tuli: `host="proxmox2"` on masin, `app="sshd"` on programm. Tekst on logirida ise, näiteks `Invalid user admin from 192.168.125.40`.
+
+```text
+aeg        host       app    tekst
+10:02:11   proxmox2   sshd   Invalid user admin from 192.168.125.40
+10:02:15   proxmox2   sshd   Invalid user test from 192.168.125.40
+10:03:00   proxmox3   crond  (root) CMD (/usr/local/bin/varukoopia.sh)
+```
+
+**Loki** on logide andmebaas, mis teeb registri ainult siltidest. Teksti ei registreerita: otsingul valib Loki kõigepealt sildi järgi õiged kirjed ja loeb siis nende teksti läbi ([Loki overview](https://grafana.com/docs/loki/latest/get-started/overview/)). Seepärast on Loki väike ja kiire, kui otsing algab sildiga.
+
+Sama siltide kombinatsiooniga kirjed on üks **voog** (stream). Kirjed `host="proxmox2", app="sshd"` on üks voog, `host="proxmox3", app="crond"` teine. See on sama mõte nagu Prometheuse seerial: iga erinev siltide kombinatsioon on eraldi voog.
+
+??? note "Tabel 8.1. Silt ja tekst"
+    | | Silt | Tekst |
+    |---|---|---|
+    | näide | `host="proxmox2"`, `app="sshd"` | `Invalid user admin from 192.168.125.40` |
+    | vastab küsimusele | kust kirje tuli | mis juhtus |
+    | erinevaid väärtusi | vähe | iga rida on erinev |
+    | Lokis | registris, otsing algab sellest | loetakse läbi pärast sildi järgi valimist |
+
+Hea silt on selline, mille järgi otsid ja mille väärtusi on vähe: masin, programm, raskusaste. Kasutajanimi, IP-aadress või päringu number ei sobi sildiks, sest neid on tuhandeid ja igaüks teeks uue voo ([Label best practices](https://grafana.com/docs/loki/latest/get-started/labels/bp-labels/)). Need jäävad teksti ja neid otsitakse tekstist.
+
+??? question "Kontrolli ennast"
+    Logikirjel on masina nimi, programmi nimi, kasutajanimi ja raskusaste. Millised neist sobivad sildiks?
+
+    ??? success "Vastus"
+        Masina nimi, programmi nimi ja raskusaste: neid on vähe ja nende järgi otsitakse. Kasutajanimi jääb teksti.
+
+## 3. Logi teekond
+
+Praktikumis liigub logi masinast Grafanasse kolme programmi kaudu.
+
+```mermaid
+flowchart LR
+  subgraph p23["proxmox2 ja proxmox3"]
+    L["programm, näiteks sshd"] --> R["rsyslog"]
+  end
+  subgraph p1["proxmox1, Docker Compose"]
+    A["Alloy :1514"] --> K["Loki :3100"]
+    G["Grafana :3000"] -->|päring| K
+  end
+  R -->|"syslog, TCP 1514"| A
+```
+
+Joonis 8.1. Logi teekond masinast Grafanasse (Talvik, 2026).
+
+- **rsyslog** on igas masinas olemas. N1-s saatis see logid keskserveri rsyslogile, nüüd saadab see logid lisaks Alloyle.
+- **Grafana Alloy** on agent, mis võtab logid vastu, paneb neile sildid ja saadab need Lokisse ([Grafana Alloy](https://grafana.com/docs/alloy/latest/)). Sildid `host` ja `app` tulevad syslogi kirje päisest.
+- **Loki** hoiab logisid ja vastab päringutele.
+- **Grafana** näitab logisid menüüs **Explore** ja paneelidel samamoodi nagu N6 mõõdikuid.
+
+Logid saadetakse Lokisse, Loki neid ise ei küsi. See on saatmine (push) nagu N7 Telegrafi puhul.
+
+## 4. LogQL
+
+Lokis on päringukeel **LogQL**, mis on üles ehitatud PromQL-i sarnaselt ([LogQL](https://grafana.com/docs/loki/latest/query/)). Päring algab alati sildivalikuga loogelistes sulgudes:
+
+```text
+{app="sshd"}
+```
+
+See näitab kõiki `sshd` kirjeid kõigist masinatest. Teise sildi lisamisel jääb alles üks masin:
+
+```text
+{app="sshd", host="proxmox2"}
+```
+
+Sildivaliku järel tuleb **reafilter**, mis loeb teksti:
+
+??? note "Tabel 8.2. Reafiltrid"
+    | Filter | Tähendus | Näide |
+    |---|---|---|
+    | <code>&#124;=</code> | tekst sisaldab | <code>{app="sshd"} &#124;= "Invalid user"</code> |
+    | `!=` | tekst ei sisalda | `{app="sshd"} != "Accepted"` |
+    | <code>&#124;~</code> | tekst vastab regulaaravaldisele | <code>{app="sshd"} &#124;~ "Invalid user (admin&#124;root)"</code> |
+
+Logidest saab teha ka graafiku. Funktsioon `count_over_time` loeb, mitu kirjet tuli igas ajavahemikus, ja `sum by (host)` liidab need masinate kaupa:
+
+```text
+sum by (host) (count_over_time({app="sshd"} |= "Invalid user" [5m]))
+```
+
+Tulemus on arv ajas, nagu Prometheuse mõõdik: mitu ebaõnnestunud sisselogimist tuli viimase 5 minuti jooksul igasse masinasse. Sellise päringu peale saab teha alarmi samamoodi nagu N6-s.
+
+??? question "Kontrolli ennast"
+    Kirjuta päring, mis näitab masina `proxmox3` kõik kirjed, kus on sõna `error`.
+
+    ??? success "Vastus"
+        `{host="proxmox3"} |= "error"`. Sildivalik on kohustuslik, ilma selleta Loki päringut ei tee.
+
+??? info "Loe juurde: Loki ja täistekstiotsing"
+    Loki ei tee tekstist registrit, seega otsing ilma heade siltideta loeb läbi palju andmeid. OpenSearch ja Elasticsearch teevad registri igast sõnast: otsing tekstist on kiire, aga andmebaas on mitu korda suurem ja vajab rohkem mälu. Loki valitakse siis, kui logisid on palju ja otsitakse peamiselt masina ja programmi järgi.
+
+??? abstract "Kokkuvõte"
+    | Mõiste | Inglise keeles | Tähendus |
+    |---|---|---|
+    | silt | label | kust kirje tuli, näiteks `host`, `app` |
+    | voog | stream | sama siltidega kirjed |
+    | Loki | | logide andmebaas, register ainult siltidest |
+    | Alloy | | agent, mis võtab logid vastu ja saadab Lokisse |
+    | LogQL | | Loki päringukeel |
+    | sildivalik | stream selector | `{app="sshd"}` |
+    | reafilter | line filter | <code>&#124;= "tekst"</code>, `!=`, <code>&#124;~</code> |
+    | `count_over_time` | | mitu kirjet tuli ajavahemikus |
+
+    Praktikumis vastad nendele küsimustele:
+
+    1. Miks ei sobi kasutajanimi Lokis sildiks?
+    2. Kumb osa päringust `{app="sshd"} |= "Invalid user"` kasutab registrit ja kumb loeb teksti?
+    3. Kas Alloy küsib logisid masinatelt või saadavad masinad need ise?
