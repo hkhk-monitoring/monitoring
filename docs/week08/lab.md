@@ -34,7 +34,7 @@ Faile kontrollib GitHubis automaatkontroll, edenemist näed laboritahvlil.
     4. kirjutada LogQL-päringu, mis valib logid sildi järgi ja filtreerib teksti;
     5. teha logidest graafiku, mis loeb kirjeid ajas.
 
-??? note "Tabel 8.3. Sõnastik"
+??? note "Tabel 8.4. Sõnastik"
     | Mõiste | Inglise keeles | Tähendus |
     |---|---|---|
     | silt | label | kust kirje tuli, näiteks `host`, `app` |

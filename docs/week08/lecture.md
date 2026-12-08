@@ -75,7 +75,7 @@ Hea silt on selline, mille järgi otsid ja mille väärtusi on vähe: masin, pro
 
 ## 3. Logi teekond
 
-Praktikumis liigub logi masinast Grafanasse kolme programmi kaudu.
+Praktikumis liigub logi masinast Grafanasse nelja programmi kaudu: rsyslog, Alloy, Loki ja Grafana.
 
 ```mermaid
 flowchart LR
@@ -105,7 +105,7 @@ Mõõdikud ja logid liiguvad eri suunas. Prometheus küsib mõõdikuid ise iga 1
 
 Enne Alloyd saatis logid Lokisse agent nimega **Promtail**, mis oskas koguda ainult logisid. Promtaili tugi lõppes 2. märtsil 2026 ja uus arendus käib Alloys ([Promtail agent](https://grafana.com/docs/loki/latest/send-data/promtail/)). Vanemates juhendites ja töökohtadel võib Promtaili veel kohata.
 
-??? note "Tabel 8.3. Promtail ja Alloy"
+??? note "Tabel 8.2. Promtail ja Alloy"
     | | Promtail | Alloy |
     |---|---|---|
     | logid | jah | jah |
@@ -143,8 +143,6 @@ Suuremas keskkonnas töötab Alloy igas masinas ja loeb logifaile kohapeal. Prak
 
     Allikas: [Grafana Loki Architecture: A Comprehensive Guide](https://devopscube.com/grafana-loki-architecture/).
 
-Logid saadetakse Lokisse, Loki neid ise ei küsi. See on saatmine (push) nagu N7 Telegrafi puhul.
-
 ## 4. LogQL
 
 Lokis on päringukeel **LogQL**, mis on üles ehitatud PromQL-i sarnaselt ([LogQL](https://grafana.com/docs/loki/latest/query/)). Päring algab alati sildivalikuga loogelistes sulgudes:
@@ -161,7 +159,7 @@ See näitab kõiki `sshd` kirjeid kõigist masinatest. Teise sildi lisamisel jä
 
 Sildivaliku järel tuleb **reafilter**, mis loeb teksti:
 
-??? note "Tabel 8.2. Reafiltrid"
+??? note "Tabel 8.3. Reafiltrid"
     | Filter | Tähendus | Näide |
     |---|---|---|
     | <code>&#124;=</code> | tekst sisaldab | <code>{app="sshd"} &#124;= "Invalid user"</code> |
@@ -185,7 +183,7 @@ Tulemus on arv ajas, nagu Prometheuse mõõdik: mitu ebaõnnestunud sisselogimis
 ??? info "Vaata juurde: Grafana veebiseminar Lokist"
     Grafana Labsi tasuta veebiseminar [Getting started with logging and Grafana Loki](https://grafana.com/go/webinar/getting-started-with-logging-and-grafana-loki/) on inglise keeles. Seal selgitatakse, mis on Loki ja kuidas see töötab, ning näidatakse, kuidas teha logidest mõõdikuid ja alarme.
 
-??? info "Loe juurde: Alloy ja Loki Dockeri logidega"
+??? info "Loe juurde: Alloy ja Loki teistes keskkondades"
     Sharon Shaji artikkel [Modern Logging with Grafana Alloy + Loki](https://dev.to/sharonkynu/modern-logging-with-grafana-alloy-loki-53ll) on inglise keeles. Seal kogub Alloy masina logifaile ja Dockeri konteinerite logisid, mitte syslogi kirjeid nagu praktikumis.
 
     Sruthi Ganeshi artikkel [A Simple Alloy + Loki + Grafana Logging Pipeline](https://medium.com/@sruthiganesh/a-simple-alloy-loki-grafana-logging-pipeline-6b35204d5d9f) on lühem. Seal loeb Alloy rakenduse logifaile ja võtab tekstist välja töö numbri, et selle järgi saaks Grafanas otsida.
