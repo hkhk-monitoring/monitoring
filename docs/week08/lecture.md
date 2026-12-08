@@ -120,6 +120,29 @@ Alloy ei ole ainult logide jaoks. Sama agent võtab vastu või küsib ise ka mõ
   <figcaption>Joonis 8.5. Alloy on rakenduste ja andmebaaside vahel (<a href="https://grafana.com/docs/loki/latest/send-data/alloy/">Grafana Labs, 2026</a>).</figcaption>
 </figure>
 
+Suuremas keskkonnas töötab Alloy igas masinas ja loeb logifaile kohapeal. Praktikumis on üks Alloy `proxmox1`-s ja masinad saadavad logid sellele rsyslogiga, sest rsyslog on masinates juba olemas.
+
+<figure markdown="span">
+  ![Kahes masinas kirjutab rakendus logifaili, Alloy loeb faili ja saadab kirjed Lokisse. Loki salvestab logid tükkidena välisesse salvestusse, näiteks S3, ja Grafana näitab neid.](../images/n08_loki_arhitektuur.png){ width="620" }
+  <figcaption>Joonis 8.6. Alloy igas masinas, Loki keskel ja Grafana logide vaatamiseks (<a href="https://devopscube.com/grafana-loki-architecture/">Vijayan, 2025</a>).</figcaption>
+</figure>
+
+??? info "Loe juurde: mis on Loki sees"
+    Praktikumis töötab Loki ühe programmina. Selle sees on mitu osa, mida suures keskkonnas käivitatakse eraldi teenustena:
+
+    - **distributor** võtab kirjed vastu ja kontrollib, et sildid ja ajatempel on korras;
+    - **ingester** kogub kirjed tükkideks (chunk) ja kirjutab need kettale või objektisalvestusse;
+    - **querier** täidab LogQL-päringu: loeb registrist, millistes tükkides õiged vood on, ja otsib tekstist;
+    - **query frontend** jagab suure päringu väiksemateks osadeks;
+    - **ruler** käivitab häirereeglite päringuid ja saadab häired Alertmanagerile.
+
+    <figure markdown="span">
+      ![Logid jõuavad distributorisse, mis saadab need ingesterisse. Ingester kirjutab registri ja tükid kettale. Päring tuleb query frontendi kaudu querierisse, mis loeb värsked kirjed ingesterist ja vanemad salvestusest. Ruler kontrollib reegleid.](../images/n08_loki_komponendid.png){ width="620" }
+      <figcaption>Joonis 8.7. Loki osad ja kirje teekond nende vahel (<a href="https://devopscube.com/grafana-loki-architecture/">Vijayan, 2025</a>).</figcaption>
+    </figure>
+
+    Allikas: [Grafana Loki Architecture: A Comprehensive Guide](https://devopscube.com/grafana-loki-architecture/).
+
 Logid saadetakse Lokisse, Loki neid ise ei küsi. See on saatmine (push) nagu N7 Telegrafi puhul.
 
 ## 4. LogQL
@@ -172,6 +195,10 @@ Tulemus on arv ajas, nagu Prometheuse mõõdik: mitu ebaõnnestunud sisselogimis
     Stack Harbori juhend [Ship Linux and Container Logs to Loki with Grafana Alloy](https://stackharbor.com/en/knowledge-base/grafana-alloy-loki-log-shipping/) on kõige põhjalikum. Seal paigaldatakse Alloy otse Linuxi masinasse ja see loeb logifaile, systemd journalit ja konteinerite väljundit. Lõpus on veaotsing ja selgitus, millal Loki ei ole õige valik.
 
     Windowsi masinate kohta loe ConSoli artiklit [Forwarding Windows Eventlogs to Loki with Alloy](https://omd.consol.de/blog/2025/02/27/forwarding-windows-eventlogs-to-loki-with-alloy/). Seal loeb Alloy Windowsi sündmuste logisid komponendiga `loki.source.windowsevent` ja saadab need Lokisse siltidega `job`, `instance` ja `channel`.
+
+    Alex Umansky juhendis [How to collect system, service and kernel logs using Alloy, Loki and Grafana](https://dev.to/thebluedrara/how-to-collect-system-service-and-kernel-logs-using-alloy-loki-and-grafana-24fk) loeb Alloy igas masinas systemd journalit komponendiga `loki.source.journal`. Sildireeglid on samal kujul nagu praktikumis, ainult allikas on teine.
+
+    MetricFire'i juhendis [How To Use Alloy and Hosted Graphite's Loki to Store and Visualize Logs](https://www.metricfire.com/blog/how-to-use-alloy-and-hosted-graphites-loki-to-store-and-visualize-logs/) paigaldatakse Alloy Ubuntusse paketina ja see loeb faile kaustast `/var/log`. Lõpus kogub Telegraf Alloy enda mõõdikuid.
 
 ??? info "Loe juurde: Loki ja täistekstiotsing"
     Loki ei tee tekstist registrit, seega otsing ilma heade siltideta loeb läbi palju andmeid. OpenSearch ja Elasticsearch teevad registri igast sõnast: otsing tekstist on kiire, aga andmebaas on mitu korda suurem ja vajab rohkem mälu. Loki valitakse siis, kui logisid on palju ja otsitakse peamiselt masina ja programmi järgi.

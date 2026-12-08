@@ -59,7 +59,7 @@ flowchart LR
   B["sinu arvuti: brauser, ssh, ansible, git"] --> G
 ```
 
-Joonis 8.6. Praktikumi masinad ja teenused (Talvik, 2026).
+Joonis 8.8. Praktikumi masinad ja teenused (Talvik, 2026).
 
 Failid on näidatud tervikuna. Kui tuleb veateade, ava plokk, mis algab sõnaga **Kui**. Rida **Ennusta** tähendab, et enne käsku mõtled läbi, mis juhtub.
 
@@ -165,7 +165,7 @@ flowchart LR
   W -->|"HTTP 3100"| K["Loki"]
 ```
 
-Joonis 8.7. Alloy komponendid failis `config.alloy` (Talvik, 2026).
+Joonis 8.9. Alloy komponendid failis `config.alloy` (Talvik, 2026).
 
 Loo fail `konf/alloy/config.alloy`:
 
@@ -252,7 +252,7 @@ Taust: [loengu osa 3](lecture.md#3-logi-teekond). Osa lõpuks saadavad `proxmox2
 
 <figure markdown="span">
   ![proxmox2 ja proxmox3 programmid kirjutavad logi, rsyslog saadab kirjed TCP pordile 1514, kus Alloy võtab need vastu, paneb sildid host, app ja level ning saadab pordile 3100 Lokisse.](../images/n08_teekond_loki.png){ width="760" }
-  <figcaption>Joonis 8.8. Selle osa lõpuks liigub kirje masinast Lokisse (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 8.10. Selle osa lõpuks liigub kirje masinast Lokisse (Talvik, 2026).</figcaption>
 </figure>
 
 - `template="RSYSLOG_SyslogProtocol23Format"` saadab kirje kujul, kus päises on masina ja programmi nimi eraldi väljadena (RFC 5424);
@@ -387,7 +387,7 @@ flowchart LR
   C --> D["sum by (host)<br>üks arv masina kohta"]
 ```
 
-Joonis 8.9. LogQL-päringu osad (Talvik, 2026).
+Joonis 8.11. LogQL-päringu osad (Talvik, 2026).
 
 Tekita `proxmox3`-st kümme sisselogimiskatset `proxmox2`-sse kasutajatega, keda ei ole olemas. `BatchMode=yes` tähendab, et parooli ei küsita ja katse lõpeb kohe:
 
