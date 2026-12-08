@@ -86,6 +86,16 @@ Joonis 8.1. Logi teekond masinast Grafanasse (Talvik, 2026).
 - **Loki** hoiab logisid ja vastab päringutele.
 - **Grafana** näitab logisid menüüs **Explore** ja paneelidel samamoodi nagu N6 mõõdikuid.
 
+Enne Alloyd saatis logid Lokisse agent nimega **Promtail**, mis oskas koguda ainult logisid. Promtaili tugi lõppes 2. märtsil 2026 ja uus arendus käib Alloys ([Promtail agent](https://grafana.com/docs/loki/latest/send-data/promtail/)). Vanemates juhendites ja töökohtadel võib Promtaili veel kohata.
+
+??? note "Tabel 8.3. Promtail ja Alloy"
+    | | Promtail | Alloy |
+    |---|---|---|
+    | logid | jah | jah |
+    | mõõdikud | ei | jah |
+    | jäljed | ei | jah |
+    | seis | tugi lõppes 2. märtsil 2026 | arendatakse edasi |
+
 Alloy ei ole ainult logide jaoks. Sama agent võtab vastu või küsib ise ka mõõdikuid ja jälgi ning saadab need edasi andmebaasidesse, näiteks logid Lokisse ja mõõdikud Prometheusesse.
 
 <figure markdown="span">
@@ -134,6 +144,11 @@ Tulemus on arv ajas, nagu Prometheuse mõõdik: mitu ebaõnnestunud sisselogimis
 
 ??? info "Vaata juurde: Grafana veebiseminar Lokist"
     Grafana Labsi tasuta veebiseminar [Getting started with logging and Grafana Loki](https://grafana.com/go/webinar/getting-started-with-logging-and-grafana-loki/) on inglise keeles. Seal selgitatakse, mis on Loki ja kuidas see töötab, ning näidatakse, kuidas teha logidest mõõdikuid ja alarme.
+
+??? info "Loe juurde: Alloy ja Loki Dockeri logidega"
+    Sharon Shaji artikkel [Modern Logging with Grafana Alloy + Loki](https://dev.to/sharonkynu/modern-logging-with-grafana-alloy-loki-53ll) on inglise keeles. Seal kogub Alloy masina logifaile ja Dockeri konteinerite logisid, mitte syslogi kirjeid nagu praktikumis.
+
+    Sruthi Ganeshi artikkel [A Simple Alloy + Loki + Grafana Logging Pipeline](https://medium.com/@sruthiganesh/a-simple-alloy-loki-grafana-logging-pipeline-6b35204d5d9f) on lühem. Seal loeb Alloy rakenduse logifaile ja võtab tekstist välja töö numbri, et selle järgi saaks Grafanas otsida.
 
 ??? info "Loe juurde: Loki ja täistekstiotsing"
     Loki ei tee tekstist registrit, seega otsing ilma heade siltideta loeb läbi palju andmeid. OpenSearch ja Elasticsearch teevad registri igast sõnast: otsing tekstist on kiire, aga andmebaas on mitu korda suurem ja vajab rohkem mälu. Loki valitakse siis, kui logisid on palju ja otsitakse peamiselt masina ja programmi järgi.
