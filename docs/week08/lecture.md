@@ -26,6 +26,11 @@ Kui masinaid on kolm, saab logisid vaadata igas masinas eraldi `journalctl`-iga.
 
 N1 keskserver kirjutas iga masina iga programmi logi eraldi faili, näiteks `/var/log/remote/proxmox2/sshd.log`. Sealt otsimiseks pead teadma, mis kaustas ja failis kirje on. Loki hoiab sama infot andmebaasis ja otsing käib Grafanas ühe päringuga üle kõigi masinate.
 
+<figure markdown="span">
+  ![proxmox2 ja proxmox3 saadavad rsyslogiga kõik kirjed keskserverisse proxmox1 pordile 514. Keskserver kirjutab iga masina ja programmi logi eraldi faili kausta /var/log/remote ning otsida saab käsuga grep.](../images/n08_n1_keskserver.png){ width="760" }
+  <figcaption>Joonis 8.1. N1 keskne logiserver: logid on failides ja otsing käib grep-iga (Talvik, 2026).</figcaption>
+</figure>
+
 ??? question "Kontrolli ennast"
     Veebiserver ei vasta. Kas põhjuse leiad mõõdikust või logist?
 
@@ -46,6 +51,11 @@ aeg        host       app    tekst
 **Loki** on logide andmebaas, mis teeb registri ainult siltidest. Teksti ei registreerita: otsingul valib Loki kõigepealt sildi järgi õiged kirjed ja loeb siis nende teksti läbi ([Loki overview](https://grafana.com/docs/loki/latest/get-started/overview/)). Seepärast on Loki väike ja kiire, kui otsing algab sildiga.
 
 Sama siltide kombinatsiooniga kirjed on üks **voog** (stream). Kirjed `host="proxmox2", app="sshd"` on üks voog, `host="proxmox3", app="crond"` teine. See on sama mõte nagu Prometheuse seerial: iga erinev siltide kombinatsioon on eraldi voog.
+
+<figure markdown="span">
+  ![Ülal Loki: päring valib registrist siltide järgi õige voo ja loeb läbi ainult selle voo teksti, register on väike. All OpenSearch ja Elasticsearch: register tehakse igast sõnast, tekstiotsing on kiire, aga register vajab mitu korda rohkem mälu ja ketast.](../images/n08_register.png){ width="760" }
+  <figcaption>Joonis 8.2. Loki teeb registri ainult siltidest, täistekstiotsing igast sõnast (Talvik, 2026).</figcaption>
+</figure>
 
 ??? note "Tabel 8.1. Silt ja tekst"
     | | Silt | Tekst |
@@ -79,12 +89,19 @@ flowchart LR
   R -->|"syslog, TCP 1514"| A
 ```
 
-Joonis 8.1. Logi teekond masinast Grafanasse (Talvik, 2026).
+Joonis 8.3. Logi teekond masinast Grafanasse (Talvik, 2026).
 
 - **rsyslog** on igas masinas olemas. N1-s saatis see logid keskserveri rsyslogile, nüüd saadab see logid lisaks Alloyle.
 - **Grafana Alloy** on agent, mis võtab logid vastu, paneb neile sildid ja saadab need Lokisse ([Grafana Alloy](https://grafana.com/docs/alloy/latest/)). Sildid `host` ja `app` tulevad syslogi kirje päisest.
 - **Loki** hoiab logisid ja vastab päringutele.
 - **Grafana** näitab logisid menüüs **Explore** ja paneelidel samamoodi nagu N6 mõõdikuid.
+
+Mõõdikud ja logid liiguvad eri suunas. Prometheus küsib mõõdikuid ise iga 15 sekundi järel. Logi saadab masin ise kohe, kui kirje tekib, samamoodi nagu N7 Telegraf.
+
+<figure markdown="span">
+  ![Vasakul küsib Prometheus mõõdikuid node_exporterilt aadressilt /metrics iga 15 sekundi järel. Paremal saadab rsyslog logikirje kohe Alloyle, mis saadab selle Lokisse. Kui proxmox1 ei vasta, hoiab rsyslog kirjeid järjekorras.](../images/n08_pull_push.png){ width="760" }
+  <figcaption>Joonis 8.4. Mõõdikuid küsitakse, logid saadetakse (Talvik, 2026).</figcaption>
+</figure>
 
 Enne Alloyd saatis logid Lokisse agent nimega **Promtail**, mis oskas koguda ainult logisid. Promtaili tugi lõppes 2. märtsil 2026 ja uus arendus käib Alloys ([Promtail agent](https://grafana.com/docs/loki/latest/send-data/promtail/)). Vanemates juhendites ja töökohtadel võib Promtaili veel kohata.
 
@@ -100,7 +117,7 @@ Alloy ei ole ainult logide jaoks. Sama agent võtab vastu või küsib ise ka mõ
 
 <figure markdown="span">
   ![Vasakul rakendused ja andmebaasid, näiteks Linux, Kubernetes ja Kafka. Keskel Grafana Alloy, mis võtab telemeetria vastu või küsib seda ise. Paremal andmebaasid ja kogujad, kuhu Alloy andmed ja alarmireeglid edasi saadab](../images/n08_alloy.png)
-  <figcaption>Joonis 8.2. Alloy on rakenduste ja andmebaaside vahel (<a href="https://grafana.com/docs/loki/latest/send-data/alloy/">Grafana Labs, 2026</a>).</figcaption>
+  <figcaption>Joonis 8.5. Alloy on rakenduste ja andmebaaside vahel (<a href="https://grafana.com/docs/loki/latest/send-data/alloy/">Grafana Labs, 2026</a>).</figcaption>
 </figure>
 
 Logid saadetakse Lokisse, Loki neid ise ei küsi. See on saatmine (push) nagu N7 Telegrafi puhul.

@@ -59,7 +59,7 @@ flowchart LR
   B["sinu arvuti: brauser, ssh, ansible, git"] --> G
 ```
 
-Joonis 8.2. Praktikumi masinad ja teenused (Talvik, 2026).
+Joonis 8.6. Praktikumi masinad ja teenused (Talvik, 2026).
 
 Failid on näidatud tervikuna. Kui tuleb veateade, ava plokk, mis algab sõnaga **Kui**. Rida **Ennusta** tähendab, et enne käsku mõtled läbi, mis juhtub.
 
@@ -155,6 +155,18 @@ ssh proxmox1 "curl -s localhost:3100/loki/api/v1/labels"
 
 Taust: [loengu osa 3](lecture.md#3-logi-teekond). Osa lõpuks ootab Alloy pordil 1514 syslogi kirjeid ja saadab need Lokisse. Alloy seadistusfailis on komponendid, mis on üksteisega ühendatud: üks võtab kirjed vastu, teine paneb sildid ja kolmas saadab need edasi ([loki.source.syslog](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.source.syslog/)).
 
+Failis on kolm komponenti. `loki.source.syslog` võtab kirje vastu ja paneb sildid reeglite järgi, mis on kirjas komponendis `loki.relabel`. Real `forward_to` on kirjas, kellele komponent kirje edasi annab:
+
+```mermaid
+flowchart LR
+  R["rsyslog<br>proxmox2, proxmox3"] -->|"TCP 1514"| S["loki.source.syslog<br>võtab kirje vastu, paneb sildid"]
+  L["loki.relabel<br>reeglid: host, app, level"] -.->|relabel_rules| S
+  S -->|forward_to| W["loki.write<br>saadab edasi"]
+  W -->|"HTTP 3100"| K["Loki"]
+```
+
+Joonis 8.7. Alloy komponendid failis `config.alloy` (Talvik, 2026).
+
 Loo fail `konf/alloy/config.alloy`:
 
 ???+ example "Fail `konf/alloy/config.alloy`"
@@ -237,6 +249,11 @@ Ava brauseris `http://<proxmox1-IP>:12345`.
 ## Osa 4 · Masinad saadavad logid
 
 Taust: [loengu osa 3](lecture.md#3-logi-teekond). Osa lõpuks saadavad `proxmox2` ja `proxmox3` kõik oma logid Alloyle. rsyslog on mõlemas masinas olemas. Sellele lisatakse üks reegel failis `/etc/rsyslog.d/loki.conf`, mis saadab kõik kirjed (`*.*`) `proxmox1` pordile 1514 ([rsyslog omfwd](https://www.rsyslog.com/doc/configuration/modules/omfwd.html)):
+
+<figure markdown="span">
+  ![proxmox2 ja proxmox3 programmid kirjutavad logi, rsyslog saadab kirjed TCP pordile 1514, kus Alloy võtab need vastu, paneb sildid host, app ja level ning saadab pordile 3100 Lokisse.](../images/n08_teekond_loki.png){ width="760" }
+  <figcaption>Joonis 8.8. Selle osa lõpuks liigub kirje masinast Lokisse (Talvik, 2026).</figcaption>
+</figure>
 
 - `template="RSYSLOG_SyslogProtocol23Format"` saadab kirje kujul, kus päises on masina ja programmi nimi eraldi väljadena (RFC 5424);
 - `TCP_Framing="octet-counted"` paneb iga kirje ette selle pikkuse, nii et Alloy teab, kus kirje lõpeb;
@@ -360,6 +377,17 @@ Nüüd vaata, milliseid programme masinates üldse on. Kirjuta päring, mis näi
 ## Osa 6 · Ebaõnnestunud sisselogimised
 
 Taust: [loengu osa 4](lecture.md#4-logql). Osa lõpuks on sul päring ja graafik, mis näitavad ebaõnnestunud SSH-sisselogimisi. Seda vaadatakse töökohas iga päev: palju katseid olematute kasutajanimedega tähendab, et keegi proovib parooli ära arvata.
+
+Päring koosneb kolmest osast, mis töötavad üksteise järel. Selles osas kirjutad need ükshaaval:
+
+```mermaid
+flowchart LR
+  A["{app=&quot;sshd&quot;}<br>sildivalik: register leiab voo"] --> B["|= &quot;Invalid user&quot;<br>reafilter: loeb voo teksti"]
+  B --> C["count_over_time(… [5m])<br>loeb kirjed kokku"]
+  C --> D["sum by (host)<br>üks arv masina kohta"]
+```
+
+Joonis 8.9. LogQL-päringu osad (Talvik, 2026).
 
 Tekita `proxmox3`-st kümme sisselogimiskatset `proxmox2`-sse kasutajatega, keda ei ole olemas. `BatchMode=yes` tähendab, et parooli ei küsita ja katse lõpeb kohe:
 
