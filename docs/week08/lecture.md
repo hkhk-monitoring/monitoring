@@ -154,6 +154,8 @@ Tulemus on arv ajas, nagu Prometheuse mõõdik: mitu ebaõnnestunud sisselogimis
 
     Stack Harbori juhend [Ship Linux and Container Logs to Loki with Grafana Alloy](https://stackharbor.com/en/knowledge-base/grafana-alloy-loki-log-shipping/) on kõige põhjalikum. Seal paigaldatakse Alloy otse Linuxi masinasse ja see loeb logifaile, systemd journalit ja konteinerite väljundit. Lõpus on veaotsing ja selgitus, millal Loki ei ole õige valik.
 
+    Windowsi masinate kohta loe ConSoli artiklit [Forwarding Windows Eventlogs to Loki with Alloy](https://omd.consol.de/blog/2025/02/27/forwarding-windows-eventlogs-to-loki-with-alloy/). Seal loeb Alloy Windowsi sündmuste logisid komponendiga `loki.source.windowsevent` ja saadab need Lokisse siltidega `job`, `instance` ja `channel`.
+
 ??? info "Loe juurde: Loki ja täistekstiotsing"
     Loki ei tee tekstist registrit, seega otsing ilma heade siltideta loeb läbi palju andmeid. OpenSearch ja Elasticsearch teevad registri igast sõnast: otsing tekstist on kiire, aga andmebaas on mitu korda suurem ja vajab rohkem mälu. Loki valitakse siis, kui logisid on palju ja otsitakse peamiselt masina ja programmi järgi.
 

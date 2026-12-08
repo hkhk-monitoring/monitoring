@@ -282,17 +282,19 @@ ssh proxmox2 "sudo rsyslogd -N1"
 
 Nüüd saada testkirje. Programm `logger` kirjutab kirje süsteemi logisse, sealt saadab rsyslog selle edasi. Silt `-t n08test` on programmi nimi, sellest saab Lokis silt `app`:
 
+Testkirjes peab olema sinu GitHubi kasutajanimi väikeste tähtedega. Asenda käskudes `SINU-KASUTAJANIMI`. Autograde otsib kirjetest just selle repositooriumi omaniku nime, seega teise õppija fail siia ei sobi.
+
 **Ennusta:** kirje kirjutatakse `proxmox2` logisse. Mis sildid on sellel Lokis?
 
 ```bash
-ssh proxmox2 'logger -t n08test "kontroll $(hostname) $(date +%s)"'
-ssh proxmox3 'logger -t n08test "kontroll $(hostname) $(date +%s)"'
+ssh proxmox2 'logger -t n08test "kontroll SINU-KASUTAJANIMI $(hostname) $(date +%s)"'
+ssh proxmox3 'logger -t n08test "kontroll SINU-KASUTAJANIMI $(hostname) $(date +%s)"'
 ssh proxmox1 'sleep 5; curl -sG localhost:3100/loki/api/v1/query_range --data-urlencode "query={app=\"n08test\"}" --data-urlencode "since=1h"' > logid/n8-test.txt
 cat logid/n8-test.txt
 ```
 
 ??? success "Oodatav tulemus"
-    Vastuses on `"status":"success"` ja kaks voogu (`stream`). Ühel on `"host":"<proxmox2 nimi>"`, teisel proxmox3 nimi. Mõlemal on `"app":"n08test"`, `"job":"syslog"` ja `"level":"notice"`, all on kirje tekst `kontroll …`.
+    Vastuses on `"status":"success"` ja kaks voogu (`stream`). Ühel on `"host":"<proxmox2 nimi>"`, teisel proxmox3 nimi. Mõlemal on `"app":"n08test"`, `"job":"syslog"` ja `"level":"notice"`, all on kirje tekst `kontroll <sinu kasutajanimi> …`.
 
 ??? warning "Kui `result` on tühi (`\"result\":[]`)"
     Kontrolli järjest:
@@ -362,10 +364,10 @@ Taust: [loengu osa 4](lecture.md#4-logql). Osa lõpuks on sul päring ja graafik
 Tekita `proxmox3`-st kümme sisselogimiskatset `proxmox2`-sse kasutajatega, keda ei ole olemas. `BatchMode=yes` tähendab, et parooli ei küsita ja katse lõpeb kohe:
 
 ```bash
-ssh proxmox3 'for u in admin test oracle guest ubuntu admin test root backup www; do ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=3 $u@PROXMOX2-IP true 2>/dev/null; done; echo valmis'
+ssh proxmox3 'for u in admin test oracle guest ubuntu admin test SINU-KASUTAJANIMI SINU-KASUTAJANIMI SINU-KASUTAJANIMI; do ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=3 $u@PROXMOX2-IP true 2>/dev/null; done; echo valmis'
 ```
 
-Asenda `PROXMOX2-IP` `proxmox2` aadressiga.
+Asenda `PROXMOX2-IP` `proxmox2` aadressiga ja `SINU-KASUTAJANIMI` oma GitHubi kasutajanimega väikeste tähtedega, kolmes kohas. Autograde otsib tulemusest vähemalt kolme katset sinu nimega.
 
 Kirjuta Explore'is päring, mis näitab ainult `sshd` kirjeid, kus on tekst `Invalid user`.
 
@@ -380,11 +382,11 @@ Salvesta sama päringu tulemus:
 
 ```bash
 ssh proxmox1 'curl -sG localhost:3100/loki/api/v1/query_range --data-urlencode "query={app=\"sshd\"} |= \"Invalid user\"" --data-urlencode "since=1h"' > logid/n8-sshd.txt
-grep -o "Invalid user [a-z]*" logid/n8-sshd.txt | sort | uniq -c
+grep -o "Invalid user [a-zA-Z0-9-]*" logid/n8-sshd.txt | sort | uniq -c
 ```
 
 ??? success "Oodatav tulemus"
-    Iga kasutajanimi koos arvuga, kokku vähemalt 10 rida. `admin` ja `test` on kaks korda.
+    Iga kasutajanimi koos arvuga, kokku vähemalt 10 katset. `admin` ja `test` on kaks korda, sinu kasutajanimi kolm korda.
 
 Nüüd tee logidest graafik. Kui päring algab funktsiooniga, näitab Explore logide asemel graafikut. Järgmine päring loeb, mitu ebaõnnestunud katset tuli igas 5-minutilises vahemikus masinate kaupa:
 
@@ -402,6 +404,29 @@ Lisa see graafik töölauale: **Add to dashboard → New dashboard**, nimeta pan
 ??? success "Oodatav tulemus"
     Kaks joont: `proxmox2` ja `proxmox3`. `sum by (host)` teeb iga masina jaoks eraldi joone.
 
+Grafana küsib kõike seda Loki API kaudu. Sama saab teha käsurealt, ja nii teeb seda ka skript või häirereegel. Küsi kõigepealt, mis väärtused on siltidel `host` ja `app`:
+
+```bash
+ssh proxmox1 'curl -s localhost:3100/loki/api/v1/label/host/values; echo; curl -s localhost:3100/loki/api/v1/label/app/values; echo' > logid/n8-sildid.txt
+cat logid/n8-sildid.txt
+```
+
+??? success "Oodatav tulemus"
+    Kaks rida JSON-it. Esimeses on `proxmox2` ja `proxmox3` nimed, teises programmide nimed, nende hulgas `sshd` ja `n08test`. Kasutajanimesid ega IP-aadresse siin ei ole, sest need ei ole sildid.
+
+Nüüd küsi sama arv, mida graafik näitas: mitu ebaõnnestunud katset on viimase tunni jooksul kummaski masinas. Aadress `query` annab ühe arvu praeguse hetke kohta, `query_range` andis kirjed ajavahemiku kohta:
+
+```bash
+ssh proxmox1 'curl -sG localhost:3100/loki/api/v1/query --data-urlencode "query=sum by (host) (count_over_time({app=\"sshd\"} |= \"Invalid user\" [1h]))"' > logid/n8-arv.txt
+cat logid/n8-arv.txt
+```
+
+??? success "Oodatav tulemus"
+    Vastuses on `"resultType":"vector"` ja iga masina kohta üks rida, näiteks `{"metric":{"host":"proxmox2"},"value":[1796800000,"10"]}`. Arv on tekstina jutumärkides.
+
+??? warning "Kui `result` on tühi"
+    Viimase tunni jooksul ei ole katseid olnud. Käivita osa alguse tsükkel uuesti ja küsi arv uuesti.
+
 ## Osa 7 · Kokkuvõte
 
 Vasta README jaotises **Osa 7**:
@@ -409,12 +434,14 @@ Vasta README jaotises **Osa 7**:
 1. Miks ei sobi kasutajanimi Lokis sildiks?
 2. Kumb osa päringust `{app="sshd"} |= "Invalid user"` kasutab registrit ja kumb loeb teksti?
 3. Kas Alloy küsib logisid masinatelt või saadavad masinad need ise? Kes alustab ühendust?
+4. Mitu ebaõnnestunud katset näitab fail `logid/n8-arv.txt` kummagi masina kohta ja mitu neist tehti sinu kasutajanimega?
 
 ??? note "Kontrollnimekiri"
     - [ ] Loki vastab `ready`, Alloy veebiliideses on kolm rohelist komponenti.
     - [ ] `proxmox2` ja `proxmox3` failis `/etc/rsyslog.d/loki.conf` on saatmise reegel.
     - [ ] Failis `logid/n8-test.txt` on testkirjed mõlemast masinast.
-    - [ ] Failis `logid/n8-sshd.txt` on ebaõnnestunud sisselogimised.
+    - [ ] Failis `logid/n8-sshd.txt` on ebaõnnestunud sisselogimised, nende hulgas kolm sinu kasutajanimega.
+    - [ ] Failides `logid/n8-sildid.txt` ja `logid/n8-arv.txt` on Loki API vastused.
     - [ ] Grafanas on Loki andmeallikas ja töölaual `N8` graafik.
 
 ## Töö esitamine
