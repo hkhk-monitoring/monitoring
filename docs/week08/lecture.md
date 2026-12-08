@@ -150,6 +150,8 @@ Tulemus on arv ajas, nagu Prometheuse mõõdik: mitu ebaõnnestunud sisselogimis
 
     Sruthi Ganeshi artikkel [A Simple Alloy + Loki + Grafana Logging Pipeline](https://medium.com/@sruthiganesh/a-simple-alloy-loki-grafana-logging-pipeline-6b35204d5d9f) on lühem. Seal loeb Alloy rakenduse logifaile ja võtab tekstist välja töö numbri, et selle järgi saaks Grafanas otsida.
 
+    KodeKloudi leht [Processing Logs With Alloy Pipelines](https://notes.kodekloud.com/docs/Grafana-Loki/Grafana-Loki-on-Kubernetes/Processing-Logs-With-Alloy-Pipelines/page) näitab, kuidas Alloy võtab JSON-kujul logireast välja väljad, näiteks HTTP olekukoodi, ja teeb neist sildid. Seal on sama reegel mis loengu osas 2: sildiks sobib väli, millel on vähe väärtusi.
+
 ??? info "Loe juurde: Loki ja täistekstiotsing"
     Loki ei tee tekstist registrit, seega otsing ilma heade siltideta loeb läbi palju andmeid. OpenSearch ja Elasticsearch teevad registri igast sõnast: otsing tekstist on kiire, aga andmebaas on mitu korda suurem ja vajab rohkem mälu. Loki valitakse siis, kui logisid on palju ja otsitakse peamiselt masina ja programmi järgi.
 
