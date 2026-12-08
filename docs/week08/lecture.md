@@ -86,6 +86,13 @@ Joonis 8.1. Logi teekond masinast Grafanasse (Talvik, 2026).
 - **Loki** hoiab logisid ja vastab päringutele.
 - **Grafana** näitab logisid menüüs **Explore** ja paneelidel samamoodi nagu N6 mõõdikuid.
 
+Alloy ei ole ainult logide jaoks. Sama agent võtab vastu või küsib ise ka mõõdikuid ja jälgi ning saadab need edasi andmebaasidesse, näiteks logid Lokisse ja mõõdikud Prometheusesse.
+
+<figure markdown="span">
+  ![Vasakul rakendused ja andmebaasid, näiteks Linux, Kubernetes ja Kafka. Keskel Grafana Alloy, mis võtab telemeetria vastu või küsib seda ise. Paremal andmebaasid ja kogujad, kuhu Alloy andmed ja alarmireeglid edasi saadab](../images/n08_alloy.png)
+  <figcaption>Joonis 8.2. Alloy on rakenduste ja andmebaaside vahel (<a href="https://grafana.com/docs/loki/latest/send-data/alloy/">Grafana Labs, 2026</a>).</figcaption>
+</figure>
+
 Logid saadetakse Lokisse, Loki neid ise ei küsi. See on saatmine (push) nagu N7 Telegrafi puhul.
 
 ## 4. LogQL
@@ -124,6 +131,9 @@ Tulemus on arv ajas, nagu Prometheuse mõõdik: mitu ebaõnnestunud sisselogimis
 
     ??? success "Vastus"
         `{host="proxmox3"} |= "error"`. Sildivalik on kohustuslik, ilma selleta Loki päringut ei tee.
+
+??? info "Vaata juurde: Grafana veebiseminar Lokist"
+    Grafana Labsi tasuta veebiseminar [Getting started with logging and Grafana Loki](https://grafana.com/go/webinar/getting-started-with-logging-and-grafana-loki/) on inglise keeles. Seal selgitatakse, mis on Loki ja kuidas see töötab, ning näidatakse, kuidas teha logidest mõõdikuid ja alarme.
 
 ??? info "Loe juurde: Loki ja täistekstiotsing"
     Loki ei tee tekstist registrit, seega otsing ilma heade siltideta loeb läbi palju andmeid. OpenSearch ja Elasticsearch teevad registri igast sõnast: otsing tekstist on kiire, aga andmebaas on mitu korda suurem ja vajab rohkem mälu. Loki valitakse siis, kui logisid on palju ja otsitakse peamiselt masina ja programmi järgi.
