@@ -54,10 +54,10 @@ flowchart LR
     R["rsyslog"]
   end
   subgraph p1["proxmox1, ~/opensearch"]
-    F["fluent-bit :5140"] --> O["opensearch :9200"]
+    F["fluent-bit :601"] --> O["opensearch :9200"]
     D["dashboards :5601"] -->|päring| O
   end
-  R -->|"TCP 5140"| F
+  R -->|"TCP 601"| F
   B["sinu arvuti: brauser, ssh, ansible, git"] --> D
 ```
 
@@ -162,7 +162,7 @@ ssh proxmox1 "curl -s 'localhost:9200/_cat/indices?v'"
 
 ## Osa 3 · Fluent Bit
 
-Taust: [loengu osa 4](lecture.md). Osa lõpuks ootab Fluent Bit pordil 5140 syslogi kirjeid ja kirjutab need OpenSearchi. Fluent Biti seadistusfailis on kaks osa: sisend võtab kirjed vastu ja väljund saadab need edasi ([syslog sisend](https://docs.fluentbit.io/manual/pipeline/inputs/syslog), [OpenSearch väljund](https://docs.fluentbit.io/manual/pipeline/outputs/opensearch)).
+Taust: [loengu osa 4](lecture.md). Osa lõpuks ootab Fluent Bit pordil 601 syslogi kirjeid ja kirjutab need OpenSearchi. Fluent Biti seadistusfailis on kaks osa: sisend võtab kirjed vastu ja väljund saadab need edasi ([syslog sisend](https://docs.fluentbit.io/manual/pipeline/inputs/syslog), [OpenSearch väljund](https://docs.fluentbit.io/manual/pipeline/outputs/opensearch)).
 
 Loo fail `konf/opensearch/fluent-bit/fluent-bit.yaml`:
 
@@ -178,7 +178,7 @@ Loo fail `konf/opensearch/fluent-bit/fluent-bit.yaml`:
         - name: syslog
           mode: tcp
           listen: 0.0.0.0
-          port: 5140
+          port: 601
           parser: syslog-rfc5424
 
       outputs:
@@ -212,9 +212,9 @@ Lisa faili `konf/opensearch/compose.yaml` teenus `fluent-bit`:
     ```yaml
       fluent-bit:
         image: fluent/fluent-bit:5.2.2
-        command: ["/fluent-bit/bin/fluent-bit", "-c", "/fluent-bit/etc/fluent-bit.yaml"]
+        command: ["-c", "/fluent-bit/etc/fluent-bit.yaml"]
         ports:
-          - "5140:5140"
+          - "601:601"
         volumes:
           - ./fluent-bit/fluent-bit.yaml:/fluent-bit/etc/fluent-bit.yaml:ro
         depends_on:
@@ -222,7 +222,7 @@ Lisa faili `konf/opensearch/compose.yaml` teenus `fluent-bit`:
         restart: unless-stopped
     ```
 
-Port 5140 peab olema avatud kõigile masinatele, sest `proxmox2` ja `proxmox3` saadavad sinna logid.
+Port 601 peab olema avatud kõigile masinatele, sest `proxmox2` ja `proxmox3` saadavad sinna logid. See on syslogi standardport TCP jaoks. AlmaLinuxi SELinux lubab rsyslogil saata ainult syslogi portidele, näiteks 601 ja 20514. Muu pordiga, näiteks 601, keelab SELinux ühenduse.
 
 ```bash
 scp -r konf/opensearch/compose.yaml konf/opensearch/fluent-bit proxmox1:opensearch/
@@ -230,7 +230,7 @@ ssh proxmox1 "cd ~/opensearch && docker compose up -d fluent-bit && sleep 5 && d
 ```
 
 ??? success "Oodatav tulemus"
-    Logis on rida `Fluent Bit v5.2.2` ja read `[ info]`, mis nimetavad sisendit `syslog` ja väljundit `opensearch`. Ridu `[error]` ei ole.
+    Logis on rida `Fluent Bit v5.2.2`, rida `[in_syslog] TCP server binding 0.0.0.0:601` ja `[sp] stream processor started`. Ridu `[error]` ei ole.
 
 ??? warning "Kui logis on `[error]` või konteiner taaskäivitub"
     - `could not load parser` või `parser 'syslog-rfc5424' is not registered`: rida `parsers_file` on vale või puudub.
@@ -241,7 +241,7 @@ ssh proxmox1 "cd ~/opensearch && docker compose up -d fluent-bit && sleep 5 && d
 
 ## Osa 4 · Masinad saadavad logid
 
-Taust: [loengu osa 4](lecture.md). Osa lõpuks saadavad `proxmox2` ja `proxmox3` kõik oma logid Fluent Bitile. rsyslogile lisatakse reegel failis `/etc/rsyslog.d/opensearch.conf`, mis saadab kõik kirjed (`*.*`) `proxmox1` pordile 5140:
+Taust: [loengu osa 4](lecture.md). Osa lõpuks saadavad `proxmox2` ja `proxmox3` kõik oma logid Fluent Bitile. rsyslogile lisatakse reegel failis `/etc/rsyslog.d/opensearch.conf`, mis saadab kõik kirjed (`*.*`) `proxmox1` pordile 601:
 
 - `template="RSYSLOG_SyslogProtocol23Format"` saadab kirje kujul, kus päises on masina ja programmi nimi eraldi väljadena (RFC 5424);
 - kirjed on eraldatud reavahetusega, nii nagu Fluent Biti syslogi sisend vaikimisi ootab;
@@ -260,7 +260,7 @@ Loo playbook `konf/opensearch-saatja.yml`. Asenda `PROXMOX1-IP` `proxmox1` aadre
             dest: /etc/rsyslog.d/opensearch.conf
             mode: "0644"
             content: |
-              *.* action(type="omfwd" target="PROXMOX1-IP" port="5140" protocol="tcp"
+              *.* action(type="omfwd" target="PROXMOX1-IP" port="601" protocol="tcp"
                          template="RSYSLOG_SyslogProtocol23Format"
                          queue.type="LinkedList" action.resumeRetryCount="-1")
           notify: Taaskäivita rsyslog
@@ -302,8 +302,8 @@ python3 -m json.tool logid/n9-test.txt | head -40
 ??? warning "Kui `hits` on tühi või indeksit `logid-*` ei ole"
     Kontrolli järjest:
 
-    1. Kas `proxmox2` jõuab porti 5140: `ssh proxmox2 "timeout 3 bash -c '</dev/tcp/PROXMOX1-IP/5140' && echo lahti || echo kinni"`. Kui `kinni`, ava port `proxmox1` tulemüüris: `ssh proxmox1 "sudo firewall-cmd --permanent --add-port=5140/tcp && sudo firewall-cmd --reload"`.
-    2. Kas rsyslog saadab: `ssh proxmox2 "sudo journalctl -u rsyslog --since '-10min' | tail"`. Rida `omfwd … suspended` tähendab, et ühendus ei õnnestunud, vaata punkti 1.
+    1. Kas `proxmox2` jõuab porti 601: `ssh proxmox2 "timeout 3 bash -c '</dev/tcp/PROXMOX1-IP/601' && echo lahti || echo kinni"`. Kui `kinni`, ava port `proxmox1` tulemüüris: `ssh proxmox1 "sudo firewall-cmd --permanent --add-port=601/tcp && sudo firewall-cmd --reload"`.
+    2. Kas rsyslog saadab: `ssh proxmox2 "sudo journalctl -u rsyslog --since '-10min' | tail"`. `cannot connect to …: Permission denied` tähendab, et reeglis on muu port kui 601 ja SELinux keelab selle. Rida `omfwd … suspended` tähendab, et ühendus ei õnnestunud, vaata punkti 1.
     3. Kas Fluent Bit sai kirje ja kas OpenSearch võttis selle vastu: `ssh proxmox1 "cd ~/opensearch && docker compose logs --tail 20 fluent-bit"`. Rida `[error] [output:opensearch…]` koos OpenSearchi vastusega näitab, miks kirjet ei salvestatud.
 
     Kui oled vea parandanud, saada uus testkirje. rsyslog saadab järjekorras olnud kirjed minuti jooksul ise.
@@ -346,6 +346,9 @@ Dashboards peab teadma, millistest indeksitest otsida. Selleks tehakse **indeksi
 
 ??? success "Oodatav tulemus"
     Mustri `logid-*` lehel on väljade loend, kus on `host`, `host.keyword`, `ident`, `ident.keyword`, `message` ja `@timestamp`. Veerg **Aggregatable** on märgitud väljadel `host.keyword` ja `ident.keyword`, aga mitte väljadel `host` ja `ident`.
+
+??? tip "Rohkem andmeid harjutamiseks"
+    Dashboardsis on näidisandmed. Avalehel vali **Add sample data → Sample web logs → Add data**. Tekib indeks `opensearch_dashboards_sample_data_logs` veebiserveri logidega ja valmis töölaud **[Logs] Web Traffic**. **Discover**is saad proovida päringuid, näiteks `response:404` või `machine.os:win*`. Näidisandmed võtavad mälu, seega kustuta need pärast proovimist samast kohast (**Remove**).
 
 Ava menüü **Discover**, vali indeksimuster `logid-*` ja ajavahemik **Last 1 hour**. Otsingureal on DQL ([Dashboards Query Language](https://docs.opensearch.org/latest/dashboards/dql/)). Otsi järjest:
 
@@ -407,6 +410,11 @@ grep -o "Invalid user [a-zA-Z0-9-]*" logid/n9-sshd.txt | sort | uniq -c
 ??? success "Oodatav tulemus"
     Iga kasutajanimi koos arvuga, kokku vähemalt 10 katset. `admin` ja `test` on kaks korda, sinu kasutajanimi kolm korda.
 
+**Ennusta:** failis on kirjeid rohkem kui 10. Ava `logid/n9-sshd.txt` ja leia, mis kirjed seal veel on.
+
+??? success "Oodatav tulemus"
+    Iga katse kohta on kaks kirjet: `Invalid user …` ja `Connection closed by invalid user …`. Analüsaator teeb registris kõik tähed väikeseks, seega leiab fraas `Invalid user` ka teksti `invalid user`. Lokis on reafilter `|= "Invalid user"` tõstutundlik ja leiab ainult esimesed.
+
 Nüüd loe katsed masinate kaupa kokku. Seda nimetatakse **agregatsiooniks** ([terms](https://docs.opensearch.org/latest/aggregations/bucket/terms/)). `"size": 0` tähendab, et kirjeid endid ei näidata, ainult kokkuvõtet. Loo fail `konf/paringud/masinad.json`:
 
 ???+ example "Fail `konf/paringud/masinad.json`"
@@ -432,12 +440,12 @@ python3 -m json.tool logid/n9-agg.txt | tail -15
 ```
 
 ??? success "Oodatav tulemus"
-    Vastuse lõpus on `"aggregations"` ja `"masinad"` all `"buckets"`, näiteks `{"key": "proxmox2", "doc_count": 10}`. Väljaga `host` tuleb viga `Text fields are not optimised for operations that require per-document field data`. Väli `host` on tüüpi `text` ja jagatud sõnadeks, `host.keyword` on hoitud tervikuna ja seda saab loendada ([keyword](https://docs.opensearch.org/latest/field-types/supported-field-types/keyword/)).
+    Vastuse lõpus on `"aggregations"` ja `"masinad"` all `"buckets"`, näiteks `{"key": "proxmox2", "doc_count": 20}`: kümme katset, igaühe kohta kaks kirjet. Väljaga `host` tuleb viga `Text fields are not optimised for operations that require per-document field data`. Väli `host` on tüüpi `text` ja jagatud sõnadeks, `host.keyword` on hoitud tervikuna ja seda saab loendada ([keyword](https://docs.opensearch.org/latest/field-types/supported-field-types/keyword/)).
 
 Sama kokkuvõte diagrammina: ava **Visualize → Create visualization → Vertical bar**, vali `logid-*`. Kirjuta otsingureale `message:"Invalid user"`. **Buckets** all vali **Add → X-axis**, agregatsioon **Terms**, väli `host.keyword`, ja vajuta **Update**. Salvesta nimega `Ebaõnnestunud sisselogimised` ([Visualize](https://docs.opensearch.org/latest/dashboards/visualize/viz-index/)).
 
 ??? success "Oodatav tulemus"
-    Tulpdiagrammil on tulp `proxmox2` kohta kõrgusega 10. Kui tegid katseid ka teise masina vastu, on teine tulp.
+    Tulpdiagrammil on tulp `proxmox2` kohta kõrgusega 20, sama arv mis agregatsioonis. Kui tegid katseid ka teise masina vastu, on teine tulp.
 
 Täistekstiotsingu register vajab ruumi. Vaata, kui palju dokumente ja ruumi on indeksis ([cat indices](https://docs.opensearch.org/latest/api-reference/cat/cat-indices/)):
 
@@ -499,4 +507,19 @@ Tulemuse näed Classroom 50-s.
     Fluent Bit oskab lugeda systemd journalit ([systemd sisend](https://docs.fluentbit.io/manual/pipeline/inputs/systemd)). Lisa failis `fluent-bit.yaml` sisend `systemd` ja teenusele `fluent-bit` ühendused `/var/log/journal:/var/log/journal:ro` ning `/etc/machine-id:/etc/machine-id:ro`. Kontrolli, et Discoveris tekivad `proxmox1` kirjed. Journali väljade nimed on teised, näiteks `_HOSTNAME` ja `SYSLOG_IDENTIFIER`.
 
 ??? example "4 · Elasticsearch"
-    OpenSearch on Elasticsearchi haru ja API on sama kujuga. Elastic Stacki logide kogumise näide on Elasticu juhendis [Getting started with the Elastic Stack and Docker Compose](https://www.elastic.co/blog/getting-started-with-the-elastic-stack-and-docker-compose). Fluent Bitil on Elasticsearchi väljund `es`, mille võtmed on samad mis väljundil `opensearch`. Vaata Elasticu juhendist, mis on Elasticsearchi ja Kibana image'i nimed, ja võrdle neid oma `compose.yaml`-iga.
+    OpenSearch on Elasticsearchi haru ja API on sama kujuga. Saada samad logid Elasticsearchi ja võrdle. Mälu mõlema jaoks korraga ei jätku, seega peata enne OpenSearch ja Dashboards: `docker compose stop opensearch dashboards`.
+
+    Lisa faili `compose.yaml` teenused `elasticsearch` (image `docker.elastic.co/elasticsearch/elasticsearch:9.5.7`, keskkonnamuutujad `discovery.type=single-node`, `xpack.security.enabled=false`, `ES_JAVA_OPTS=-Xms512m -Xmx512m`, port `127.0.0.1:9201:9200`) ja `kibana` (image `docker.elastic.co/kibana/kibana:9.5.7`, `ELASTICSEARCH_HOSTS=http://elasticsearch:9200`, port `5602:5601`) ([Elasticsearch Docker](https://www.elastic.co/docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-basic)). Fluent Biti failis muuda väljundi `name: opensearch` → `name: es` ja `host: opensearch` → `host: elasticsearch` ([Elasticsearch väljund](https://docs.fluentbit.io/manual/data-pipeline/outputs/elasticsearch)). `proxmox2` ja `proxmox3` seadistust muuta ei ole vaja.
+
+    Saada uus testkirje ja otsi seda sama päringuga pordilt 9201. Võrdle `docker stats --no-stream` väljundit OpenSearchi omaga. Pärast proovi peata Elasticsearch ja Kibana ning käivita OpenSearch uuesti.
+
+??? example "5 · Python klient"
+    Andmebaasiga saab suhelda ka programmist. Paigalda `proxmox1`-s teek `opensearch-py` (`python3 -m pip install --user opensearch-py`) ja kirjuta skript, mis otsib indeksist `logid-*` sõna `oracle` ja trükib iga leitud kirje välja `host` ja `message`. Näited on OpenSearchi õpetuses [Power up your Python apps with OpenSearch](https://opensearch.org/blog/power-up-your-python-apps-with-opensearch-a-complete-tutorial/).
+
+??? example "6 · Turvamooduliga OpenSearch"
+    Praktikumis oli turvamoodul välja lülitatud, töökohas see nii ei ole. Tee teine Compose'i projekt, kus OpenSearch käivitub turvamooduliga: muutuja `OPENSEARCH_INITIAL_ADMIN_PASSWORD` on tugev parool failist `.env` ja päring käib HTTPS-iga, `curl -k -u admin:<parool> https://localhost:9200` ([Docker](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/)). Mõtle läbi, mida peab Fluent Biti väljundis muutma (`tls`, `http_user`, `http_passwd`). Parool ei lähe Giti.
+
+??? example "7 · OpenSearch Kubernetesesse Helmiga"
+    Kubernetesesse paigaldatakse programme Helmi pakettidega (chart). OpenSearchi paketid on repositooriumis [opensearch-project/helm-charts](https://github.com/opensearch-project/helm-charts). Paigalda `proxmox2`-sse ühe masinaga Kubernetes [k3s](https://docs.k3s.io/quick-start) ja [Helm](https://helm.sh/docs/intro/install/), lisa Helmi hoidla `https://opensearch-project.github.io/helm-charts/` ja paigalda pakett `opensearch/opensearch`.
+
+    Pakett käivitab vaikimisi kolm sõlme, igaüks 512 MB Java mäluga, ja turvamooduliga, mis vajab administraatori parooli. Loe paketi failist [values.yaml](https://github.com/opensearch-project/helm-charts/blob/main/charts/opensearch/values.yaml), milline väärtus teeb sellest ühe sõlme (`singleNode`) ja kuidas anda keskkonnamuutujaid (`extraEnvs`), ning kirjuta need oma faili `konf/opensearch-values.yaml`. Kontrolli tulemust käsuga `kubectl get pods` ja küsi klastri olekut aadressilt `_cluster/health` (`kubectl port-forward`).
