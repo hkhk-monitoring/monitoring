@@ -59,7 +59,7 @@ Masina näidud → keskne kogumine → päringud ja alarmid → rikke uurimine
 | N6 | [Töölaud ja alarm](week06/lecture.md) | Grafana, Alertmanager |
 | N7 | [Andurid saadavad andmed](week07/lecture.md) | InfluxDB 3, Telegraf, MQTT, Grafana |
 | N8 | [Logid sildi järgi](week08/lecture.md) | Loki, Grafana Alloy |
-| N9 | [Logid täisotsinguga](week09/lecture.md) | OpenSearch, Fluent Bit |
+| N9 | [Logid täisotsinguga](week09/lecture.md) · [Elasticsearchi klaster](week09/lecture2.md) | OpenSearch, Fluent Bit, Elasticsearch, Logstash, Kibana |
 | N10 | Päringu teekond | OpenTelemetry, Jaeger |
 | N11 | Kolm sammast koos ja kas üldse töötab | Blackbox exporter, Uptime Kuma |
 | N12 | Turvamonitooring ja intsident | Wazuh |
