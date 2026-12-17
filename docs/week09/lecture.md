@@ -12,13 +12,45 @@ N8-s läksid logid Lokisse ja otsing algas alati sildist: masin või programm. T
 ??? abstract "Õpiväljundid"
     Pärast loengut ja praktikumi oskad:
 
-    1. selgitada, mis on pöördregister ja mille poolest see erineb Loki registrist;
-    2. kirjeldada logi teekonda masinast OpenSearch Dashboardsi: rsyslog, Fluent Bit, OpenSearch;
-    3. eristada OpenSearchis dokumenti, indeksit ja välja ning välja tüüpe `text` ja `keyword`;
-    4. otsida logisid Discoveris DQL-päringuga ja API kaudu;
-    5. lugeda logikirjeid kokku masinate kaupa agregatsiooniga.
+    1. selgitada, miks masinakesksele seirele lisati andmekeskne logide kiht ja mille poolest pöördregister erineb Loki registrist;
+    2. kirjeldada Elasticsearchi ja OpenSearchi ajalugu, komponente ja erinevusi ning põhjendada valikut ühe kasutusjuhu jaoks;
+    3. eristada dokumenti, indeksit, välja tüüpe, indeksimalli, aliast ja data stream'i;
+    4. valida logide kogumise tööriista: Beats, Logstash, Elastic Agent, Fluent Bit, Data Prepper või OpenTelemetry Collector;
+    5. kirjeldada logi teekonda masinast OpenSearch Dashboardsi: rsyslog, Fluent Bit, OpenSearch;
+    6. otsida logisid Discoveris DQL-päringuga ja API kaudu ning lugeda kirjeid kokku agregatsiooniga.
 
 ## 1. Miks täisotsing
+
+N2 ja N4 Zabbix on üles ehitatud masina ümber: **host → item → trigger → action**. Kõigepealt lood hosti, siis ütled, mida sellelt mõõdetakse ja millal tuleb häire. Iga mõõdik on ette määratud ja Zabbix vastab küsimusele, mille jaoks ta on seadistatud: kas miski on katki.
+
+Viimase kümne aasta jooksul on seire liikunud **andmekeskseks**. Kõigepealt kogutakse andmed ühte kohta ja küsimused tekivad hiljem. Muutusel on kolm põhjust.
+
+- **Masin ei ole enam püsiv.** Kubernetesis tekib ja kaob konteiner mõne minutiga, IP-aadress muutub ja koopiate arv kasvab kolmelt kolmekümnele ning tagasi. Kui iga konteiner oleks Zabbixis host, oleks hommikuks tuhandeid surnud hoste. Andmekeskses seires on konteineri nimi ja rakendus sildid või väljad, mitte eraldi objekt.
+- **Andmeid on palju rohkem.** Keskmise suurusega ettevõte tekitas kümme aastat tagasi umbes 10 GB logisid päevas. Mikroteenustega ettevõte tekitab 1–10 TB päevas, suuremad teenusepakkujad kümneid kuni sadu terabaite. Zabbixi andmebaas on tehtud hostide ja mõõdikute jaoks, mitte miljardite logikirjete jaoks. Elasticsearch, OpenSearch ja Loki kasvavad juurde lisatud masinatega.
+- **Küsimusi ei tea ette.** Kasutaja teatab, et rakendus on esmaspäeval pärast kella 14 aeglane. Siis tahad teada, millised päringud olid aeglased, mis masinast need tulid, kas vahetult enne paigaldati uus versioon ja kas sama muster on varem esinenud. Neid küsimusi ei saa Zabbixi triggerisse ette kirjutada. Neid küsitakse logidelt jooksvalt.
+
+??? note "Tabel 9.1. Masinakeskne ja andmekeskne seire"
+    | | Masinakeskne, Zabbix | Andmekeskne, Elasticsearch, OpenSearch, Loki |
+    |---|---|---|
+    | põhiküsimus | mis masin see on ja mida sellelt mõõdan | mis andmed mul on ja mida neilt küsin |
+    | andmete kuju | ette määratud mõõdik: nimi, tüüp, intervall | JSON-dokument, väljad tekivad andmete järgi |
+    | päring | ette kirjutatud trigger | jooksvalt kirjutatud otsing |
+    | kasvamine | rohkem hoste ja agente | rohkem andmesõlmi |
+    | eeldus | tead ette, mida otsid | leiad mustri andmetest |
+
+Zabbix ei kao. Võrguseadmed, riistvara, SNMP ja püsivad serverid jäävad masinakeskse seire alla. Logide jaoks lisatakse selle kõrvale teine kiht.
+
+```mermaid
+flowchart TB
+  APP["rakendused, masinad, võrguseadmed"]
+  APP --> Z["Zabbix<br>masinad, SNMP, riistvara"]
+  APP --> P["Prometheus ja Grafana<br>mõõdikud, N5–N6"]
+  APP --> L["Loki<br>logid siltide järgi, N8"]
+  APP --> E["Elasticsearch või OpenSearch<br>logid täistekstiga, N9"]
+  APP --> T["OpenTelemetry ja Jaeger<br>päringu teekond, N10"]
+```
+
+Joonis 9.1. Seire kihid: iga tööriist vastab oma küsimusele (Talvik, 2026).
 
 Lokis algab päring sildivalikuga, näiteks `{app="sshd"}`. Loki leiab registrist selle voo ja loeb läbi ainult selle teksti. See on kiire, kui tead, mis masinast või programmist otsid.
 
@@ -32,13 +64,19 @@ Tihti seda ei tea. Turvaintsidendi korral on teada ainult ründaja IP-aadress `1
     ??? success "Vastus"
         Ei ole. Sildivalik peab olema lai, näiteks `{job="syslog"}`, ja Loki loeb läbi kogu teksti. Täistekstiotsingus on sõna `oracle` registris ja kirjed leitakse kohe.
 
+??? question "Kontrolli ennast"
+    Kubernetese klastris tekib iga päev sadu uusi konteinereid. Miks ei sobi iga konteineri jaoks Zabbixi hosti loomine?
+
+    ??? success "Vastus"
+        Host on Zabbixis püsiv objekt, mis luuakse ja seotakse malliga. Konteinerid kaovad mõne minuti või tunniga ja surnud hostid jäävad alles. Andmekeskses seires on konteineri nimi lihtsalt väli või silt ja otsing käib selle järgi.
+
 ## 2. Pöördregister
 
 Raamatu lõpus on aineregister: mõiste ja leheküljed, kus see esineb. Raamatut ei pea algusest lõpuni läbi lugema. **Pöördregister** (inverted index) on sama asi logikirjete jaoks: iga sõna kohta on loend kirjetest, kus see sõna on ([OpenSearch: Intro](https://docs.opensearch.org/latest/getting-started/intro/)).
 
 Enne registrisse panemist tükeldab **analüsaator** (analyzer) teksti sõnadeks ja teeb tähed väikeseks ([Analyzers](https://docs.opensearch.org/latest/analyzers/)). Kirjest `Invalid user admin from 192.168.125.40` saavad sõnad `invalid`, `user`, `admin`, `from` ja `192.168.125.40`.
 
-??? note "Tabel 9.1. Kolm kirjet ja nende pöördregister"
+??? note "Tabel 9.2. Kolm kirjet ja nende pöördregister"
     | Kirje | Tekst |
     |---|---|
     | 1 | `Invalid user admin from 192.168.125.40` |
@@ -59,10 +97,12 @@ Päring `oracle` vaatab registrist rea `oracle` ja saab vastuseks kirje 2. Päri
 
 <figure markdown="span">
   ![Vasakul neli logikirjet. Analüsaator tükeldab need sõnadeks ja paremal on pöördregister: invalid on kirjetes 1, 2 ja 4, oracle ainult kirjes 2. Otsing sõnale oracle vaatab registrist ja leiab kohe kirje 2, teksti läbi ei loeta.](../images/n09_poordregister.png){ width="760" }
-  <figcaption>Joonis 9.1. Kirje läheb analüsaatori kaudu registrisse ja päring loeb registrit (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 9.2. Kirje läheb analüsaatori kaudu registrisse ja päring loeb registrit (Talvik, 2026).</figcaption>
 </figure>
 
 Registril on hind. Iga sõna on registris ja register on sageli sama suur kui logid ise. Loki register on väike, sest selles on ainult sildid ([Loki overview](https://grafana.com/docs/loki/latest/get-started/overview/)). Praktikumis vaatad, kui palju kettaruumi võtavad samad logid OpenSearchis.
+
+Pöördregistri tegi 1999. aastal Doug Cutting Java teegis Apache Lucene. Elasticsearch ja OpenSearch kasutavad Lucene'it siiani. Kuidas analüsaator sõnu teisendab ja kuidas otsingumootor tulemused järjestab, on [homses loengus](lecture2.md).
 
 ??? question "Kontrolli ennast"
     Mis sõnad tekivad analüsaatoril kirjest `Failed password for root from 10.0.0.5`?
@@ -72,24 +112,30 @@ Registril on hind. Iga sõna on registris ja register on sageli sama suur kui lo
 
 ## 3. Elasticsearch ja OpenSearch
 
-**Elasticsearch** ilmus 2010. aasta alguses ([Elasticsearch, the server](https://www.elastic.co/blog/elasticsearch-the-server)). See on otsingumootor, mille sees on Java teek Apache Lucene, mis teeb pöördregistri. Logide jaoks kasutati seda koos kahe teise programmiga ja komplekti nimi oli **ELK**:
+**Elasticsearch** ilmus 2010. aasta alguses ([Elasticsearch, the server](https://www.elastic.co/blog/elasticsearch-the-server)). Shay Banon kirjutas Lucene'i ümber REST API ja klastri, mis jagab andmed mitme masina vahel. 2012. aastal loodi selle ümber ettevõte Elastic. Logide jaoks kasutati Elasticsearchi koos kahe teise programmiga ja komplekti nimi oli **ELK**:
 
 - **Elasticsearch** hoiab ja otsib;
-- **Logstash** võtab logid vastu ja töötleb neid;
-- **Kibana** näitab logisid ja teeb graafikuid.
+- **Logstash** (2009) võtab logid vastu ja töötleb neid;
+- **Kibana** (2011) näitab logisid ja teeb graafikuid.
 
-Jaanuaris 2021 muutis Elastic litsentsi: alates versioonist 7.11 ei olnud Elasticsearch ja Kibana enam Apache 2.0 litsentsiga, vaid SSPL ja Elastic License all ([Licensing change](https://www.elastic.co/blog/licensing-change)). Pilveteenuse pakkujad ei tohtinud neid enam vabalt teenusena müüa. Amazon teatas samal kuul, et jätkab viimast vaba versiooni ise ([Stepping up for a truly open source Elasticsearch](https://aws.amazon.com/blogs/opensource/stepping-up-for-a-truly-open-source-elasticsearch/)).
+Enne ELK-d oli logide jaoks kaks valikut: kallis Splunk või syslog ja `grep`. ELK oli tasuta, keskne ja otsitav. 2015. aastal lisandusid Go keeles kirjutatud kerged agendid **Beats** ja komplekti nimi muutus Elastic Stackiks. Samal aastal hakkas Amazon müüma Elasticsearchi AWS-i teenusena.
 
-12. aprillil 2021 ilmus **OpenSearch**: Elasticsearchi 7.10.2 haru Apache 2.0 litsentsiga ([Introducing OpenSearch](https://aws.amazon.com/blogs/opensource/introducing-opensearch/)). Kibana harust sai **OpenSearch Dashboards**. Sama lugu oli Terraformi ja OpenTofuga: litsents muutus ja kogukond jätkas vana koodi oma nime all.
+Jaanuaris 2021 muutis Elastic litsentsi: alates versioonist 7.11 ei olnud Elasticsearch ja Kibana enam Apache 2.0 litsentsiga, vaid SSPL ja Elastic License all ([Licensing change](https://www.elastic.co/blog/licensing-change)). Pilveteenuse pakkujad ei tohtinud neid enam vabalt teenusena müüa. Open Source Initiative ei loe SSPL-i avatud lähtekoodiga litsentsiks. Amazon teatas samal kuul, et jätkab viimast vaba versiooni ise ([Stepping up for a truly open source Elasticsearch](https://aws.amazon.com/blogs/opensource/stepping-up-for-a-truly-open-source-elasticsearch/)).
+
+12. aprillil 2021 ilmus **OpenSearch**: Elasticsearchi 7.10.2 haru Apache 2.0 litsentsiga ([Introducing OpenSearch](https://aws.amazon.com/blogs/opensource/introducing-opensearch/)). Kibana harust sai **OpenSearch Dashboards**. Sama lugu oli Terraformi ja [OpenTofuga](https://opentofu.org/) ning HashiCorpi Vaulti ja [OpenBaoga](https://openbao.org/): litsents muutus ja kogukond jätkas vana koodi oma nime all.
 
 Septembris 2024 anti OpenSearch üle Linux Foundationi alla loodud OpenSearch Software Foundationile ([Linux Foundation, 2024](https://www.linuxfoundation.org/press/linux-foundation-announces-opensearch-software-foundation-to-foster-open-collaboration-in-search-and-analytics)). Augustis 2024 lisas Elastic Elasticsearchile uuesti avatud litsentsi AGPL ([Elasticsearch is open source, again](https://www.elastic.co/blog/elasticsearch-is-open-source-again)). Täna on kaks eraldi toodet, mis on sarnased, aga mitte enam ühesugused.
 
 <figure markdown="span">
   ![Ülal Elasticsearchi ajajoon: 1999 Lucene, 2010 Elasticsearch, 2013 ELK, 2015 Beats ja AWS-i teenus, 2021 litsentsi muutus, 2024 AGPL, 2025 Elasticsearch 9. 2021. aastal hargneb OpenSearch: 2021 haru versioonist 7.10, 2024 Linux Foundationi sihtasutus, 2025 OpenSearch 3.](../images/n09_ajalugu.png){ width="760" }
-  <figcaption>Joonis 9.2. Elasticsearch ja sellest 2021. aastal tehtud haru OpenSearch (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 9.3. Elasticsearch ja sellest 2021. aastal tehtud haru OpenSearch (Talvik, 2026).</figcaption>
 </figure>
 
-??? note "Tabel 9.2. Elastic ja OpenSearch"
+Litsentsid on oluline teema, sest seireturg koondub. Cisco ostis 2024. aastal Splunki umbes 28 miljardi dollari eest ([Cisco, 2024](https://newsroom.cisco.com/c/r/newsroom/en/us/a/y2024/m03/cisco-completes-acquisition-of-splunk.html)) ja IBM ostis HashiCorpi. Kui tööriista omanik vahetub, võivad muutuda hind ja litsents. Avatud litsentsiga haru, nagu OpenSearch või OpenTofu, jätab võimaluse edasi minna ilma uue tootjata.
+
+Teine suund on **OpenTelemetry**. Rakendus saadab mõõdikud, logid ja jäljed ühes vormingus ja vastuvõtja võib olla Elasticsearch, OpenSearch, Loki või tasuline teenus. Tootjat saab vahetada ilma rakenduse koodi muutmata. OpenTelemetry tuleb N10-s.
+
+??? note "Tabel 9.3. Elastic ja OpenSearch"
     | | Elastic | OpenSearch |
     |---|---|---|
     | otsing ja hoidmine | Elasticsearch | OpenSearch |
@@ -114,7 +160,70 @@ Praktikumis kasutad OpenSearchi, sest selle saab ilma litsentsitingimusteta käi
     ??? success "Vastus"
         Jah, enamasti. OpenSearch Dashboards on Kibana haru ja otsingu põhimõte, väljad ja agregatsioonid on samad. Menüüde nimed ja uuemad funktsioonid võivad erineda.
 
-## 4. Logi teekond
+??? question "Kontrolli ennast"
+    Miks tegi Amazon 2021. aastal Elasticsearchist oma haru?
+
+    ??? success "Vastus"
+        Elastic vahetas versioonist 7.11 alates litsentsi SSPL-i ja Elastic License'i vastu. Need ei lubanud Elasticsearchi vabalt teenusena müüa. Amazon jätkas viimast Apache 2.0 versiooni 7.10.2 nime all OpenSearch.
+
+## 4. Logide kogumine
+
+Elasticsearch ja OpenSearch ei loe ise logifaile. Need võtavad dokumente vastu REST API kaudu. Masina ja andmebaasi vahel on **kogumise kiht**: programm, mis loeb logi, teeb sellest väljad ja saadab edasi. Selle valik mõjutab igapäevast tööd rohkem kui klastri seadistus.
+
+**Beats** on Elasticu kerged Go keeles kirjutatud agendid, iga andmeliigi jaoks oma ([Beats](https://www.elastic.co/docs/reference/beats)). Filebeat loeb logifaile, Metricbeat mõõdikuid, Auditbeat Linuxi auditi logi, Heartbeat kontrollib kättesaadavust ja Packetbeat võrguliiklust. Üks Beat vajab 10–20 MB mälu. Tuhande masinaga keskkonnas tähendab see mitut eraldi teenust ja palju seadistusfaile.
+
+**Logstash** on keskne töötlemise toru: sisend, filter ja väljund ([Logstash](https://www.elastic.co/docs/reference/logstash)). Filter `grok` lõikab vabas vormis logirea väljadeks, `geoip` lisab IP-aadressile riigi ja `date` loeb aja. Logstash töötab Java virtuaalmasinas ja vajab 1–2 GB mälu. Tavaline ülesehitus on Beats igas masinas ja üks kuni kolm Logstashi keskel. Logstashi seadistust vaatad [homses loengus](lecture2.md) ja praktikumis.
+
+**Elastic Agent** on 2022. aastast üks programm, mis teeb kõigi Beatside tööd. Selle seadistus ei ole masinas failis, vaid Kibana rakenduses **Fleet**, kust hallatakse kõiki agente korraga ([Fleet and Elastic Agent](https://www.elastic.co/docs/reference/fleet)). Valmis integratsioonid, näiteks nginx, PostgreSQL või Kubernetes, toovad kaasa väljade kirjelduse ja töölauad.
+
+OpenSearchi poolel ei ole Beatside kohta otsest vastet, sest Beats jäi 2021. aastal Elasticu juurde. Kasutatakse vendorist sõltumatuid tööriistu:
+
+- **Fluent Bit** on C keeles kirjutatud agent, mis vajab mõnikümmend megabaiti mälu ([What is Fluent Bit](https://docs.fluentbit.io/manual/about/what-is-fluent-bit)). See on Fluentd projekti osa ja Fluentd on CNCF-i lõpetanud projekt ([CNCF: Fluentd](https://www.cncf.io/projects/fluentd/)). Kubernetesis on Fluent Bit tavaline logide koguja.
+- **Data Prepper** on OpenSearchi enda töötlemise toru, Logstashi sarnane ja samuti Java ([Data Prepper](https://docs.opensearch.org/latest/data-prepper/)). AWS müüb seda hallatud teenusena nimega OpenSearch Ingestion.
+- **OpenTelemetry Collector** võtab vastu mõõdikuid, logisid ja jälgi ning saadab need ühte või mitmesse kohta korraga ([Collector](https://opentelemetry.io/docs/collector/)).
+
+Kui logisid on üle 100 GB päevas või andmebaasi hooldamise ajal ei tohi logisid kaotada, pannakse agendi ja töötlemise vahele puhver, tavaliselt Kafka. Agent kirjutab Kafkasse ja Logstash loeb sealt nii kiiresti, kui andmebaas jõuab vastu võtta.
+
+```mermaid
+flowchart LR
+  subgraph M["masinad"]
+    FB["Filebeat või Elastic Agent"]
+    FL["Fluent Bit"]
+    OT["rakendus OpenTelemetry SDK-ga"]
+  end
+  K[("Kafka<br>puhver")]
+  LS["Logstash või<br>Data Prepper"]
+  DB[("Elasticsearch või<br>OpenSearch")]
+  UI["Kibana või<br>OpenSearch Dashboards"]
+  FB --> K
+  FL --> K
+  OT --> C["OpenTelemetry<br>Collector"] --> K
+  K --> LS --> DB --> UI
+  FL -.->|"väike keskkond:<br>otse"| DB
+```
+
+Joonis 9.4. Logide kogumine suures keskkonnas. Praktikumis saadab Fluent Bit otse OpenSearchi (Talvik, 2026).
+
+??? note "Tabel 9.4. Kogumise tööriistad"
+    | Tööriist | Kirjutatud | Mälu | Kus kasutatakse |
+    |---|---|---|---|
+    | Filebeat ja teised Beats | Go | 10–20 MB | Elastic Stack, iga masin |
+    | Elastic Agent | Go | sadu MB | uus Elastic Stack, keskne haldus Fleetis |
+    | Logstash | Java | 1–2 GB | keskne töötlemine, grok, rikastamine |
+    | Fluent Bit | C | mõnikümmend MB | OpenSearch, Kubernetes, N9 |
+    | Data Prepper | Java | sadu MB kuni GB | OpenSearchi keskne töötlemine |
+    | OpenTelemetry Collector | Go | sadu MB | mitu vastuvõtjat korraga, N10 |
+    | Grafana Alloy | Go | sadu MB | Loki ja Prometheus, N8 |
+
+??? note "Tabel 9.5. Millal mida valida"
+    | Olukord | Valik |
+    |---|---|
+    | uus Elastic Stack | Elastic Agent ja Fleet |
+    | vabas vormis logid tuleb väljadeks lõigata | agent, siis Logstash, siis Elasticsearch |
+    | OpenSearch | Fluent Bit, vajadusel Data Prepper |
+    | samad andmed mitmesse kohta, tootja võib vahetuda | OpenTelemetry Collector |
+    | üle 100 GB päevas või logid ei tohi kaduda | Kafka puhvriks |
+    | Kubernetes | Fluent Bit või OpenTelemetry Collector igas sõlmes |
 
 Praktikumis kasutad samu logisid mis N8-s. `proxmox2` ja `proxmox3` rsyslog saadab kirjed lisaks Alloyle ka Fluent Bitile.
 
@@ -130,21 +239,12 @@ flowchart LR
   R -->|"syslog, TCP 601"| F
 ```
 
-Joonis 9.3. Logi teekond masinast OpenSearch Dashboardsi (Talvik, 2026).
+Joonis 9.5. Logi teekond masinast OpenSearch Dashboardsi (Talvik, 2026).
 
 - **rsyslog** saadab kirje kujul RFC 5424, kus masina nimi ja programmi nimi on päises eraldi väljadena. N8 reegel jääb alles ja uus reegel failis `/etc/rsyslog.d/opensearch.conf` saadab samad kirjed pordile 601.
-- **Fluent Bit** on väike agent, mis võtab logid vastu, teeb neist väljad ja saadab edasi ([What is Fluent Bit](https://docs.fluentbit.io/manual/about/what-is-fluent-bit)). Kirje päisest saavad väljad `host`, `ident`, `pid` ja tekstist väli `message` ([Syslog input](https://docs.fluentbit.io/manual/pipeline/inputs/syslog)).
+- **Fluent Bit** võtab kirjed vastu ja teeb päisest väljad `host`, `ident`, `pid` ning tekstist välja `message` ([Syslog input](https://docs.fluentbit.io/manual/pipeline/inputs/syslog)).
 - **OpenSearch** hoiab kirjeid ja teeb registri ([OpenSearch output](https://docs.fluentbit.io/manual/pipeline/outputs/opensearch)).
 - **OpenSearch Dashboards** näitab kirjeid menüüs **Discover** ja teeb graafikuid.
-
-Fluent Bit on kirjutatud C-s ja vajab mõnikümmend megabaiti mälu. See on Fluentd projekti osa, mis on CNCF-i lõpetanud projekt ([CNCF: Fluentd](https://www.cncf.io/projects/fluentd/)). ELK komplektis tegi sama tööd Logstash, mis töötab Javas ja vajab rohkem mälu. N8 Alloy oskab saata logisid Lokisse, Fluent Bit oskab saata nii Lokisse kui ka OpenSearchi.
-
-??? note "Tabel 9.3. Logide agendid"
-    | Agent | Kirjutatud | Kuhu saadab | Kus kasutati |
-    |---|---|---|---|
-    | Logstash | Java | Elasticsearch, OpenSearch jt | ELK |
-    | Fluent Bit | C | OpenSearch, Loki, Elasticsearch, S3 jt | N9 |
-    | Grafana Alloy | Go | Loki, Prometheus, Tempo | N8 |
 
 ??? info "Vaata juurde: Ingesting your data"
     Sarja video [Ingesting your data: Beats, Logstash, Agents, or Language Clients](https://www.youtube.com/watch?v=oIQ435iXdFs) (8 min) võrdleb andmete saatmise viise Elasticu komplektis: otse REST API-ga, programmeerimiskeele teegiga, Beatsi, Logstashi või Elastic Agentiga.
@@ -155,9 +255,17 @@ Fluent Bit on kirjutatud C-s ja vajab mõnikümmend megabaiti mälu. See on Flue
     ??? success "Vastus"
         Ei lähe kohe. rsyslog hoiab saatmata kirjeid järjekorras ja saadab need, kui Fluent Bit uuesti vastab. Kirjed on ka `proxmox2` enda logis ja N8 Lokis.
 
+??? question "Kontrolli ennast"
+    Ettevõttes on 300 Kubernetese sõlme ja logid peavad minema nii OpenSearchi kui ka tasulisse pilveteenusesse. Millise koguja valid?
+
+    ??? success "Vastus"
+        OpenTelemetry Collectori või Fluent Biti igas sõlmes. Mõlemad on kerged ja oskavad saata mitmesse kohta korraga. Beats ja Elastic Agent on seotud Elastic Stackiga.
+
 ## 5. Dokument, indeks ja väli
 
-OpenSearchis on kirje **dokument**: JSON-objekt väljadega. Üks syslogi kirje on näiteks selline:
+Tekstirida logifailis on `grep`-i jaoks üks pikk sõne. Sellelt saab küsida, kas sõna `500` esineb. Ei saa küsida, millised vastused olid vahemikus 500–599 ja kestsid üle 200 millisekundi, sest tekst ei ütle, mis osa on vastuse kood ja mis kestus.
+
+OpenSearchis ja Elasticsearchis on kirje **dokument**: JSON-objekt väljadega. Iga väli on eraldi otsitav, filtreeritav ja loendatav. Seda nimetatakse **struktureeritud logimiseks**. Üks praktikumi syslogi kirje on selline:
 
 ```json
 {
@@ -171,23 +279,83 @@ OpenSearchis on kirje **dokument**: JSON-objekt väljadega. Üks syslogi kirje o
 
 <figure markdown="span">
   ![Ülal syslogi kirje, kus on aeg, masin proxmox2, programm sshd ja tekst. Fluent Bit teeb sellest JSON-dokumendi väljadega @timestamp, host, ident, pid ja message. Paremal väljade tüübid: text tükeldatakse sõnadeks, keyword hoiab terve väärtuse filtreerimiseks ja loendamiseks, date on aeg.](../images/n09_dokument.png){ width="760" }
-  <figcaption>Joonis 9.4. Syslogi kirjest saab dokument väljadega (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 9.6. Syslogi kirjest saab dokument väljadega (Talvik, 2026).</figcaption>
 </figure>
 
-Dokumendid on **indeksis**. Indeks vastab andmebaasi tabelile. Fluent Bit teeb iga päeva jaoks uue indeksi: `logid-2026.12.17`, `logid-2026.12.18`. Vanad logid kustutatakse terve indeksi kaupa ja päring `logid-*` otsib kõigist korraga.
+Väljade nimed valib see, kes dokumendi teeb. Fluent Bit kasutab nimesid `host` ja `ident`, Logstash teeb samast kirjest väljad `host.hostname` ja `process.name`. Elastic avaldas 2019. aastal väljanimede standardi **ECS** (Elastic Common Schema, [ECS](https://www.elastic.co/docs/reference/ecs)), kus masina nimi on alati `host.name`, programm `process.name` ja vastuse kood `http.response.status_code`. Kui kõik allikad kasutavad samu nimesid, töötab üks töölaud ja üks päring kõigi jaoks.
 
-Iga välja kohta on teada tüüp. Kui tüüpi ette ei anta, paneb OpenSearch selle esimese dokumendi järgi ise. Seda nimetatakse **dünaamiliseks kaardistuseks** (dynamic mapping, [Mappings](https://docs.opensearch.org/latest/field-types/mappings/)). Tekstiväljast tehakse kaks välja:
+### Indeks
+
+Dokumendid on **indeksis**. See ei ole SQL-i indeks, mis kiirendab tabeli otsingut. Elasticsearchi ja OpenSearchi indeks on dokumentide kogum, mis vastab andmebaasi tabelile. Nimi tuleb sellest, et iga indeksi all on Lucene'i pöördregister.
+
+Logide jaoks tehakse **ajapõhised indeksid**. Fluent Bit teeb iga päeva jaoks uue indeksi: `logid-2026.12.17`, `logid-2026.12.18`. Sellel on kolm põhjust:
+
+- eilsesse indeksisse enam ei kirjutata, seega saab selle kokku pakkida ja varundada;
+- vanema indeksi saab viia odavamale kettale ilma tänast puutumata;
+- vanad logid kustutatakse terve indeksi kaupa, mis on palju kiirem kui dokumentide kaupa kustutamine.
+
+Päring `logid-*` otsib kõigist päevadest korraga.
+
+### Väljade tüübid ja kaardistus
+
+Iga välja kohta on teada tüüp. Seda kirjeldust nimetatakse **kaardistuseks** (mapping). Kui tüüpi ette ei anta, paneb OpenSearch selle esimese dokumendi järgi ise. Seda nimetatakse **dünaamiliseks kaardistuseks** (dynamic mapping, [Mappings](https://docs.opensearch.org/latest/field-types/mappings/)). Tekstiväljast tehakse kaks välja:
 
 - `host` on tüüpi `text`: analüsaator tükeldab selle sõnadeks ja seda kasutatakse otsingus;
 - `host.keyword` on tüüpi `keyword`: väärtus on tervikuna, seda kasutatakse loendamisel ja sorteerimisel ([Keyword](https://docs.opensearch.org/latest/field-types/supported-field-types/keyword/)).
 
-??? note "Tabel 9.4. text ja keyword"
+??? note "Tabel 9.6. text ja keyword"
     | | `message` (text) | `host.keyword` (keyword) |
     |---|---|---|
     | väärtus | `Invalid user oracle from …` | `proxmox2` |
     | registris | iga sõna eraldi | kogu väärtus ühe sõnana |
     | otsing `oracle` | leiab | ei leia, väärtus peab olema täpselt sama |
     | loendamine masinate kaupa | ei sobi | sobib |
+
+??? note "Tabel 9.7. Väljade tüübid monitooringus"
+    | Tüüp | Näide | Mida võimaldab |
+    |---|---|---|
+    | `text` | `message` | otsing sõna järgi |
+    | `keyword` | `host.keyword`, `ident.keyword` | täpne filter, loendamine, sorteerimine |
+    | `date` | `@timestamp` | ajavahemik, ajagraafik |
+    | `long`, `double` | kestus, baitide arv | vahemik `> 200`, keskmine, summa |
+    | `ip` | `client.ip` | võrgu päring `10.0.0.0/8` |
+    | `boolean` | `success` | filter tõene või väär |
+    | `geo_point` | asukoht IP järgi | kaart |
+
+Täielik loend on dokumentatsioonis [Supported field types](https://docs.opensearch.org/latest/field-types/supported-field-types/index/).
+
+Dünaamilisel kaardistusel on kaks ohtu. Esiteks otsustab tüübi esimene dokument. Kui esimeses dokumendis on väli `pid` sõnena `"1532"`, saab see tüübiks `text`, ja vahemiku päring `pid > 1000` enam ei tööta. Tüüpi olemasolevas indeksis muuta ei saa, tuleb teha uus indeks.
+
+Teiseks võib väljade arv kasvada kontrollimatult. Kui rakendus paneb väljanimesse kasutaja ID või päringu aadressi, tekib iga uue väärtusega uus väli. Seda nimetatakse **kaardistuse plahvatuseks** (mapping explosion, [Mapping explosion](https://www.elastic.co/docs/troubleshoot/elasticsearch/mapping-explosion)). Iga väli võtab klastri mälus ruumi ja kogu klastri olek tuleb iga muudatusega sõlmede vahel uuesti jagada. Vaikimisi on indeksis lubatud kuni 1000 välja ([Mapping limit settings](https://www.elastic.co/docs/reference/elasticsearch/index-settings/mapping-limit)).
+
+### Indeksimall, alias ja data stream
+
+Iga päev tekib uus indeks ja kaardistust ei taha iga kord käsitsi anda. **Indeksimall** (index template) ütleb: kui luuakse indeks, mille nimi vastab mustrile, kasuta neid seadeid ja väljade tüüpe ([Index templates](https://docs.opensearch.org/latest/im-plugin/index-templates/)).
+
+```json
+PUT _index_template/logid
+{
+  "index_patterns": ["logid-*"],
+  "template": {
+    "settings": { "number_of_shards": 1, "number_of_replicas": 0 },
+    "mappings": {
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "host":       { "type": "keyword" },
+        "ident":      { "type": "keyword" },
+        "pid":        { "type": "long" },
+        "message":    { "type": "text" }
+      }
+    }
+  }
+}
+```
+
+Selle malliga oleks `host` kohe `keyword` ja `pid` number. Väljad `number_of_shards` ja `number_of_replicas` ütlevad, mitmeks tükiks indeks jagatakse ja mitu koopiat tehakse. Neid vaatad [homses loengus](lecture2.md).
+
+**Alias** on nimi, mis näitab ühele või mitmele indeksile ([Index alias](https://docs.opensearch.org/latest/im-plugin/index-alias/)). Rakendus kirjutab nimele `logid-praegu` ja ei pea teadma tänast kuupäeva. Öösel suunatakse alias uuele indeksile ja rakendus seda ei märka.
+
+**Data stream** peidab ajapõhised indeksid, malli ja aliase ühe nime taha ([Data streams](https://docs.opensearch.org/latest/im-plugin/data-streams/)). Kirjutad nimele `logs-nginx` ja andmebaas teeb ise uue sisemise indeksi, kui vana saab täis või vanaks. Elasticsearchis on data stream uute logide jaoks soovitatud viis ([Data streams](https://www.elastic.co/docs/manage-data/data-store/data-streams)). Praktikumis kasutad lihtsamat kuju: Fluent Bit kirjutab otse päevaindeksisse.
 
 Loki sildid ja OpenSearchi `keyword` väljad on sarnased: väärtusi on vähe ja nende järgi rühmitatakse. Erinevus on see, et OpenSearchis on registris ka kogu tekst.
 
@@ -200,11 +368,23 @@ Loki sildid ja OpenSearchi `keyword` väljad on sarnased: väärtusi on vähe ja
     ??? success "Vastus"
         `host.keyword`. Loendamine vajab tervikväärtust. Välja `host` sõnad võivad olla tükeldatud, näiteks `mtalvik-alma-2` jaguneks sõnadeks `mtalvik`, `alma` ja `2`.
 
+??? question "Kontrolli ennast"
+    Logides on kestus väljas `duration`. Esimene dokument saatis selle kujul `"230ms"`. Mis tüübi annab dünaamiline kaardistus ja mis juhtub päringuga `duration > 200`?
+
+    ??? success "Vastus"
+        Väli saab tüübiks `text` ja `keyword`, sest väärtus on sõne. Vahemiku päring ei tööta numbrina. Lahendus on indeksimall, kus `duration` on `long`, ja saatja peab saatma arvu ilma ühikuta. Olemasolevat indeksit tuleb uuesti indekseerida.
+
+??? question "Kontrolli ennast"
+    Miks on logide indeks ühe päeva kaupa, mitte üks suur indeks?
+
+    ??? success "Vastus"
+        Vana päeva saab kustutada terve indeksina, viia odavamale kettale ja varundada, sest sinna enam ei kirjutata. Ühest suurest indeksist peaks vanu dokumente ükshaaval kustutama.
+
 ## 6. Päringud
 
 OpenSearch Dashboardsi menüüs **Discover** kirjutatakse päring keeles **DQL** (Dashboards Query Language, [DQL](https://docs.opensearch.org/latest/dashboards/dql/)). Päring on väli, koolon ja väärtus:
 
-??? note "Tabel 9.5. DQL-päringud"
+??? note "Tabel 9.8. DQL-päringud"
     | Päring | Tähendus |
     |---|---|
     | `oracle` | sõna `oracle` mis tahes väljas |
@@ -243,16 +423,84 @@ Vastuses on iga masina kohta `key` ja `doc_count`, näiteks `{"key": "proxmox2",
     ??? success "Vastus"
         `host:proxmox3 and error`. Teine osa otsib sõna kõigist väljadest. Kui tahad ainult teksti, kirjuta `host:proxmox3 and message:error`.
 
-## 7. Loki ja OpenSearch
+## 7. Kibana ja OpenSearch Dashboards monitooringus
+
+Kibana ei ole ainult töölaudade tööriist nagu Grafana. See on kogu Elastic Stacki veebiliides: logide otsing, graafikud, alarmid, turvarakendus ja masinõpe on Kibana sees eraldi rakendustena. OpenSearch Dashboards on 2021. aasta Kibana haru ja teeb enamasti sama, osa rakendusi on pluginatena.
+
+- **Discover** on koht, kus logidega igapäevaselt töötatakse ([Discover](https://www.elastic.co/docs/explore-analyze/discover)). Päringu saab salvestada nimega ja jagada. Tabelisse saab valida veerud, näiteks `host`, `ident` ja `message`. Kahtlase kirje juures näitab **View surrounding documents** sellele eelnenud ja järgnenud kirjeid. Tulemused saab alla laadida CSV-failina.
+- **Visualiseerimine** teeb väljadest graafiku ([Lens](https://www.elastic.co/docs/explore-analyze/visualize/lens), [Visualize](https://docs.opensearch.org/latest/dashboards/visualize/viz-index/)). Monitooringus on tavalised ajagraafik vigade arvust, kümme kõige sagedasemat IP-aadressi ja soojuskaart vigadest masina ja tunni kaupa. Kibanas on tööriist **Lens**, OpenSearch Dashboardsis **Visualize**.
+- **Töölaud** (dashboard) koondab mitu graafikut ühele lehele. Graafikul klõpsates lisatakse filter kogu töölauale.
+- **Alarmid** käivitavad päringu korrapäraselt ja saadavad teate, kui tulemus ületab piiri. Kibanas on need **Rules** ([Alerts](https://www.elastic.co/docs/explore-analyze/alerts-cases/alerts)), OpenSearchis plugin **Alerting** ([Alerting](https://docs.opensearch.org/latest/observing-your-data/alerting/index/)). Teade võib minna e-kirja, Slacki, Teamsi või veebikonksu kaudu. Vana Elasticu alarmide tööriist Watcher on asendatud.
+- **Anomaaliate tuvastamine** õpib ajarea tavalise kuju ja märgib kõrvalekalded, näiteks masina, mis käitub teistest erinevalt, või veakoodi, mida varem pole olnud. Elasticus on see tasulise tellimuse osa ([Subscriptions](https://www.elastic.co/subscriptions)), OpenSearchis Apache 2.0 plugin ([Anomaly detection](https://docs.opensearch.org/latest/observing-your-data/ad/index/)). Algul tasub anomaaliaid vaadata graafikul ja alles siis, kui mudelit usaldad, teha neist alarm, sest valehäireid on palju.
+- **Stack Monitoring** näitab klastri enda olekut: sõlmed, mälu, ketas, indeksid ja Logstashi läbilaskevõime. Seirel on samuti vaja seiret.
+
+N12 Wazuh kasutab sama komplekti. Wazuhi indekseerija on OpenSearchi haru ja Wazuhi veebiliides on OpenSearch Dashboardsi plugin ([Wazuh components](https://documentation.wazuh.com/current/getting-started/components/index.html)). Mida täna Discoveris teed, teed N12-s Wazuhi turvasündmustega.
+
+??? question "Kontrolli ennast"
+    Soovid teadet, kui viie minuti jooksul on üle 20 kirje `Invalid user`. Mis rakendust OpenSearch Dashboardsis kasutad?
+
+    ??? success "Vastus"
+        Alerting. Monitor käivitab päringu `message:"Invalid user"` iga minut viimase viie minuti kohta ja trigger võrdleb tulemust arvuga 20. Praktikumi lisaülesanne 1 teeb sama.
+
+## 8. Elasticsearch ja OpenSearch täna
+
+Kuna mõlemad tulevad samast koodist, on komponendid ja mõisted samad. Erinevused on tekkinud pärast 2021. aastat.
+
+??? note "Tabel 9.9. Komponendid kõrvuti"
+    | Roll | Elastic Stack | OpenSearch |
+    |---|---|---|
+    | otsing ja hoidmine | Elasticsearch | OpenSearch |
+    | veebiliides | Kibana | OpenSearch Dashboards |
+    | töötlemise toru | Logstash | Data Prepper, Logstash töötab ka |
+    | agendid | Beats, Elastic Agent | Fluent Bit, OpenTelemetry Collector |
+    | turvalisus | Elasticu turvamoodul, osa tasuline | Security plugin, Apache 2.0 |
+    | jäljed | Elastic APM | Trace Analytics |
+    | anomaaliad | Machine Learning, tasuline | Anomaly Detection plugin |
+
+**Turvalisus.** Elasticsearchis on kasutajad, rollid ja krüpteerimine tasuta, kuid näiteks SAML-iga sisselogimine ja auditilogi on tasulistes tellimustes. OpenSearchi **Security plugin** teeb rollid, dokumendi ja välja tasemel õigused ning auditilogi Apache 2.0 litsentsiga ([Security](https://docs.opensearch.org/latest/security/)). Praktikumis on turvamoodul välja lülitatud, töökohas nii ei tehta.
+
+**Pilv.** Amazon OpenSearch Service on AWS-i hallatud OpenSearch ([Amazon OpenSearch Service](https://aws.amazon.com/opensearch-service/)). See kasutab AWS-i kasutajaid ja võtmeid, saab CloudWatchi logid otse vastu võtta ja klastri saab teha mitmesse saadavustsooni. Elasticu enda pilveteenus Elastic Cloud töötab AWS-is, Google Cloudis ja Azure'is. Hallatud OpenSearchi pakuvad ka Aiven ja Logz.io.
+
+**Vektorotsing.** Mõlemad oskavad otsida ka tähenduse järgi, mitte ainult sõna järgi. Elasticsearchis lisatakse indeksisse väli `semantic_text` ja otsing kasutab nii sõnaregistrit kui ka mudelit ([semantic_text](https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/semantic-text)). OpenSearchis registreeritakse oma mudel ja kasutatakse neuraalset otsingut ([Vector search](https://docs.opensearch.org/latest/vector-search/)). Amazon Bedrocki teadmusbaasid kasutavad vaikimisi OpenSearch Serverlessi. Kuidas sõnaotsing ja tähendusotsing erinevad, on [homses loengus](lecture2.md).
+
+**Hind.** Logide hoidmise eest makstakse kolmel viisil.
+
+??? note "Tabel 9.10. Hinnamudelid"
+    | Mudel | Näide | Millest arve tuleb |
+    |---|---|---|
+    | iga vastu võetud gigabaidi eest | Splunk Cloud, Datadog Logs | logide maht, seepärast logitakse vähem |
+    | masinate eest | Amazon OpenSearch Service, oma klaster | mälu, protsessor ja ketas, maht ei loe |
+    | tellimuse taseme järgi | Elastic Cloud | valitud suurus ja lisavõimalused |
+
+Hinnad on [Amazon OpenSearch Service pricing](https://aws.amazon.com/opensearch-service/pricing/) ja [Elastic pricing](https://www.elastic.co/pricing) lehtedel. Kogukulu arvutamisel jäetakse sageli välja kolm kulu. Esiteks mälu: Elasticsearch ja OpenSearch kasutavad seda palju ja suure mäluga masin maksab rohkem kui ketas. Teiseks inimeste aeg: oma klaster on tasuta tarkvara, kuid seda peab keegi uuendama ja parandama. Kolmandaks andmeedastus: AWS-is maksab andmete liikumine saadavustsoonide vahel, mitme tsooniga klastris on see märgatav.
+
+**Litsents.** Elasticsearchil on valida AGPL, SSPL või Elastic License. OpenSearch on Apache 2.0 all. Ettevõtte sisemises kasutuses sobivad kõik. Kui ettevõte müüb otsingut teenusena, on Apache 2.0 kõige lihtsam.
+
+??? note "Tabel 9.11. Kumba valida"
+    | Olukord | Valik |
+    |---|---|
+    | keskkond on AWS-is, hallatud klaster | Amazon OpenSearch Service |
+    | tähendusotsing Bedrockiga, ilma klastrit haldamata | OpenSearch Serverless |
+    | vaja on tootja tuge ööpäev läbi ja Elastic APM-i | Elastic Cloud või tasuline Elasticsearch |
+    | andmed ei tohi riigist või majast lahkuda, oma klaster | OpenSearch või Elasticsearch oma masinates |
+    | turvalogid Wazuhiga | OpenSearch, sest Wazuh põhineb sellel |
+
+??? question "Kontrolli ennast"
+    Ettevõte hoiab kõik teenused AWS-is ja ei taha klastri masinaid ise hallata. Logide maht kasvab. Mida soovitad ja millele tuleb arvestuses tähelepanu pöörata?
+
+    ??? success "Vastus"
+        Amazon OpenSearch Service. Arve tuleb masinate mälust, protsessorist ja kettast, mitte logide mahust. Arvesta mitme saadavustsooni ja varukoopiate hinda ning seda, et vanemad logid tuleb viia odavamale kettale või kustutada.
+
+## 9. Loki ja OpenSearch
 
 Mõlemad hoiavad logisid ja mõlemas saab otsida, loendada ja teha alarme. Valik sõltub sellest, kuidas otsitakse ja kui palju logisid on.
 
 <figure markdown="span">
   ![Vasakul Loki: register ainult siltidest, vähe mälu ja ketast, päring peab algama sildiga, sobib palju logisid ja otsing masina või programmi järgi. Paremal OpenSearch ja Elasticsearch: register igast sõnast, kiire otsing mis tahes sõna järgi ja loendamine väljade järgi, aga rohkem mälu ja ketast, sobib turvalogide ja analüüsi jaoks.](../images/n09_vordlus.png){ width="760" }
-  <figcaption>Joonis 9.5. Loki ja täistekstiotsingu tugevused (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 9.7. Loki ja täistekstiotsingu tugevused (Talvik, 2026).</figcaption>
 </figure>
 
-??? note "Tabel 9.6. Loki ja OpenSearch"
+??? note "Tabel 9.12. Loki ja OpenSearch"
     | | Loki | OpenSearch |
     |---|---|---|
     | register | ainult sildid | iga sõna ja iga väli |
@@ -262,6 +510,8 @@ Mõlemad hoiavad logisid ja mõlemas saab otsida, loendada ja teha alarme. Valik
     | päringukeel | LogQL | DQL, Query DSL, SQL |
     | veebiliides | Grafana | OpenSearch Dashboards |
     | sobib | palju logisid, otsing masina ja programmi järgi | turvalogid, otsing sõna või IP järgi, analüüs |
+
+Grafana Cloudi Loki on sama logide mahu juures mitu korda odavam kui täistekstiregistriga teenus, sest tekst on pakitud ja registris on ainult sildid. Hinnaks on aeglasem otsing sõna järgi.
 
 OpenSearch töötab Java virtuaalmasinas. Mälu, mida Java tohib andmete jaoks kasutada, on **heap** ja see määratakse käivitamisel. Praktikumis on heap 512 MB, tootmises antakse sellele pool masina mälust ([Installing OpenSearch](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/index/)). Seepärast peatad praktikumis enne teenused, mida täna vaja pole.
 
@@ -285,15 +535,28 @@ OpenSearch töötab Java virtuaalmasinas. Mälu, mida Java tohib andmete jaoks k
 ??? abstract "Kokkuvõte"
     | Mõiste | Inglise keeles | Tähendus |
     |---|---|---|
+    | andmekeskne seire | | andmed kogutakse ühte kohta, küsimused tekivad hiljem |
     | täistekstiotsing | full-text search | otsing mis tahes sõna järgi |
     | pöördregister | inverted index | iga sõna kohta loend kirjetest |
     | analüsaator | analyzer | tükeldab teksti sõnadeks, teeb tähed väikeseks |
     | dokument | document | üks kirje JSON-kujul |
     | indeks | index | dokumentide kogum, praktikumis üks päevas |
+    | kaardistus | mapping | väljade ja nende tüüpide kirjeldus |
     | `text` ja `keyword` | | sõnadeks tükeldatud otsinguväli ja terviklik väärtus |
+    | indeksimall | index template | seaded ja väljad igale uuele indeksile |
+    | alias, data stream | | üks nimi, mille taga on mitu indeksit |
+    | ECS | Elastic Common Schema | ühtsed väljanimed, näiteks `host.name` |
     | DQL | Dashboards Query Language | Discoveri päringukeel |
     | agregatsioon | aggregation | dokumentide loendamine rühmade kaupa |
     | Fluent Bit | | agent, mis võtab logid vastu ja saadab OpenSearchi |
+
+    Põhimõtted:
+
+    - Zabbix vastab ette seadistatud küsimustele, logide andmebaas jooksvalt tekkivatele.
+    - Täistekstiotsing on kiire, sest iga sõna on registris. Hinnaks on ketas ja mälu.
+    - Elasticsearch ja OpenSearch on sama koodi kaks haru. Valiku määravad litsents, pilv, tugi ja hind, mitte otsingu põhimõte.
+    - Väljade tüübid tuleb tootmises ette määrata indeksimalliga, sest esimene dokument ei tohi neid otsustada.
+    - Kogumise tööriist valitakse keskkonna järgi: Beats ja Elastic Agent Elastic Stackis, Fluent Bit ja OpenTelemetry Collector mujal.
 
     Praktikumis vastad nendele küsimustele:
 

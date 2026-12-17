@@ -23,7 +23,11 @@ Sinu ülesanne:
 - loo `proxmox1`-s Compose'i projekt `~/opensearch` teenustega `opensearch`, `fluent-bit` ja `dashboards`;
 - seadista `proxmox2` ja `proxmox3` saatma logid Fluent Bitile;
 - leia OpenSearch Dashboardsis oma testkirje ja ebaõnnestunud sisselogimised;
-- salvesta OpenSearchi API vastused kausta `logid/` ja vasta README küsimustele.
+- salvesta OpenSearchi API vastused kausta `logid/`;
+- tee indeksimall, mis muudab väljade tüüpe ja koopiate arvu;
+- kirjuta mitme tingimusega päring Query DSL-is;
+- tee töölaud kahe paneeliga ja alarm, mis annab teada sisselogimiskatsetest;
+- vasta README küsimustele.
 
 Faile kontrollib GitHubis automaatkontroll, edenemist näed laboritahvlil.
 
@@ -34,7 +38,10 @@ Faile kontrollib GitHubis automaatkontroll, edenemist näed laboritahvlil.
     2. kirjeldada logi teekonda masinast OpenSearch Dashboardsi: rsyslog, Fluent Bit, OpenSearch;
     3. otsida logidest sõna ja välja järgi DQL-iga;
     4. küsida OpenSearchi API-st kirjeid ja agregatsiooni;
-    5. teha logidest diagrammi, mis loeb kirjed masinate kaupa kokku.
+    5. teha logidest diagrammi, mis loeb kirjed masinate kaupa kokku;
+    6. määrata indeksimalliga väljade tüübid ja selgitada dünaamilise mappingu tulemust;
+    7. koostada Query DSL-is päringu, kus on tekstiotsing, filter ja ajavahemik;
+    8. teha logide põhjal töölaua ja alarmi.
 
 ??? note "Tabel 9.4. Sõnastik"
     | Mõiste | Inglise keeles | Tähendus |
@@ -47,6 +54,10 @@ Faile kontrollib GitHubis automaatkontroll, edenemist näed laboritahvlil.
     | DQL | Dashboards Query Language | OpenSearch Dashboardsi otsingukeel, näiteks `ident:sshd` |
     | agregatsioon | aggregation | kirjete kokkulugemine rühmade kaupa |
     | Fluent Bit | | logide vastuvõtja ja saatja |
+    | mapping | mapping | indeksi väljade nimekiri koos tüüpidega |
+    | indeksimall | index template | mapping ja seaded, mida OpenSearch kasutab iga uue sobiva nimega indeksi loomisel |
+    | koopia | replica | indeksi osa teine eksemplar teises sõlmes |
+    | monitor | monitor | Alertingu päring, mis käivitub ajakava järgi ja käivitab tingimuse täitumisel trigeri |
 
 ```mermaid
 flowchart LR
@@ -347,9 +358,6 @@ Dashboards peab teadma, millistest indeksitest otsida. Selleks tehakse **indeksi
 ??? success "Oodatav tulemus"
     Mustri `logid-*` lehel on väljade loend, kus on `host`, `host.keyword`, `ident`, `ident.keyword`, `message` ja `@timestamp`. Veerg **Aggregatable** on märgitud väljadel `host.keyword` ja `ident.keyword`, aga mitte väljadel `host` ja `ident`.
 
-??? tip "Rohkem andmeid harjutamiseks"
-    Dashboardsis on näidisandmed. Avalehel vali **Add sample data → Sample web logs → Add data**. Tekib indeks `opensearch_dashboards_sample_data_logs` veebiserveri logidega ja valmis töölaud **[Logs] Web Traffic**. **Discover**is saad proovida päringuid, näiteks `response:404` või `machine.os:win*`. Näidisandmed võtavad mälu, seega kustuta need pärast proovimist samast kohast (**Remove**).
-
 Ava menüü **Discover**, vali indeksimuster `logid-*` ja ajavahemik **Last 1 hour**. Otsingureal on DQL ([Dashboards Query Language](https://docs.opensearch.org/latest/dashboards/dql/)). Otsi järjest:
 
 1. `ident:n09test`, välja `ident` väärtus;
@@ -466,9 +474,247 @@ ssh proxmox1 "sudo du -sh /var/lib/docker/volumes/opensearch_os-data /var/lib/do
 ??? success "Oodatav tulemus"
     OpenSearchi köide on mitu korda suurem. Osa sellest on OpenSearchi enda süsteemi indeksid, osa sõnade register.
 
-## Osa 7 · Kokkuvõte
+## Osa 7 · Indeksimall ja mapping
 
-Vasta README jaotises **Osa 7**:
+Taust: [loengu osa 5](lecture.md). Fluent Bit ei öelnud OpenSearchile, mis tüüpi väljad on. OpenSearch otsustas ise esimese dokumendi järgi, seda nimetatakse **dünaamiliseks mappinguks** ([Mappings](https://docs.opensearch.org/latest/field-types/mappings/)). Osa lõpuks on sul indeksimall, mis määrab väljade tüübid ise, ja sa näed selle mõju uues indeksis.
+
+Vaata kõigepealt, mis tüübid OpenSearch tänasele indeksile valis:
+
+```bash
+ssh proxmox1 "curl -s 'localhost:9200/logid-*/_mapping?pretty'" | head -60
+```
+
+??? success "Oodatav tulemus"
+    Iga välja juures on `"type"`. `host`, `ident`, `message`, `pid` ja `msgid` on kõik `"type": "text"` ja neil on alamväli `"keyword"` koos `"ignore_above": 256`. `@timestamp` on `"date"`.
+
+**Ennusta:** `pid` on protsessi number, näiteks `1234`. Kas päring „kõik kirjed, kus `pid` on suurem kui 1000“ töötab, kui `pid` on tüüpi `text`?
+
+??? success "Oodatav tulemus"
+    Ei tööta nii, nagu ootad. `text` ja `keyword` võrdlevad väärtusi tähthaaval, seega `"999"` on suurem kui `"1000"`, sest märk `9` on suurem kui `1`. Arvude võrdlemiseks peab väli olema arvutüüpi, näiteks `integer`.
+
+Dünaamilisel mappingul on veel kaks tagajärge. Väljal `message` on alamväli `message.keyword`, mida keegi ei kasuta, aga OpenSearch hoiab selle registrit ikkagi. Ühe sõlmega klastris on iga indeksi tervis kollane, sest vaikimisi tehakse igast osast üks koopia ja koopiat ei saa panna samasse sõlme kui originaali.
+
+**Indeksimall** ütleb, millise mappingu ja seadetega luuakse iga uus indeks, mille nimi sobib mustriga ([Index templates](https://docs.opensearch.org/latest/im-plugin/index-templates/)). Loo fail `konf/opensearch/mall.json`:
+
+???+ example "Fail `konf/opensearch/mall.json`"
+    ```json
+    {
+      "index_patterns": ["logid-*"],
+      "template": {
+        "settings": {
+          "number_of_shards": 1,
+          "number_of_replicas": 0
+        },
+        "mappings": {
+          "properties": {
+            "@timestamp": { "type": "date" },
+            "host":    { "type": "text", "fields": { "keyword": { "type": "keyword" } } },
+            "ident":   { "type": "text", "fields": { "keyword": { "type": "keyword" } } },
+            "pid":     { "type": "integer" },
+            "message": { "type": "text" }
+          }
+        }
+      }
+    }
+    ```
+
+Mallis on `host` ja `ident` samamoodi kui seni: tekstiväli koos alamväljaga `keyword`. Nii töötavad päringud `host.keyword` ka uutes indeksites. Väljal `message` ei ole enam alamvälja `keyword`, `pid` on arv ja koopiaid ei tehta. Saada mall OpenSearchile:
+
+```bash
+ssh proxmox1 "curl -s -X PUT -H 'Content-Type: application/json' 'localhost:9200/_index_template/logid' -d @-" < konf/opensearch/mall.json
+```
+
+??? success "Oodatav tulemus"
+    `{"acknowledged":true}`
+
+??? warning "Kui vastus on `mapper_parsing_exception` või `x_content_parse_exception`"
+    JSON-is on viga, enamasti puuduv koma või sulg. Kontrolli faili: `python3 -m json.tool konf/opensearch/mall.json`. Käsk näitab rida, kus viga on.
+
+Mall ei muuda indekseid, mis on juba olemas. See kehtib alates järgmisest indeksist, mille nimi algab `logid-`. Fluent Bit teeb uue indeksi alles homme, seepärast proovi malli kohe proovindeksiga. Saada üks dokument indeksisse `logid-proov`:
+
+```bash
+ssh proxmox1 "curl -s -X POST -H 'Content-Type: application/json' 'localhost:9200/logid-proov/_doc' -d '{\"@timestamp\":\"2026-12-17T10:00:00Z\",\"host\":\"proov\",\"ident\":\"sshd\",\"pid\":\"1234\",\"message\":\"Invalid user proov\"}'"
+ssh proxmox1 "curl -s 'localhost:9200/logid-proov/_mapping?pretty'"
+ssh proxmox1 "curl -s 'localhost:9200/_cat/indices/logid-*?v&h=index,health,pri,rep,docs.count'"
+```
+
+??? success "Oodatav tulemus"
+    Proovindeksi mapping on täpselt mallist: `pid` on `integer`, `message` on `text` ilma alamväljata. Kuigi dokumendis oli `"pid":"1234"` jutumärkides, salvestas OpenSearch selle arvuna. Indeksite loendis on `logid-proov` tervisega `green` ja `rep 0`, tänane indeks on `yellow` ja `rep 1`.
+
+**Ennusta:** mis juhtub, kui saadad proovindeksisse dokumendi, kus `"pid":"abc"`?
+
+??? success "Oodatav tulemus"
+    OpenSearch keeldub dokumendist ja vastab veaga `mapper_parsing_exception`: `failed to parse field [pid] of type [integer]`. Dünaamilise mappinguga oleks dokument salvestatud. Seepärast tasub mall teha enne, kui logid tulevad, ja kontrollida, et logisaatja saadab õiget tüüpi väärtusi.
+
+Kustuta proovindeks, et see ei segaks Dashboardsis otsinguid:
+
+```bash
+ssh proxmox1 "curl -s -X DELETE 'localhost:9200/logid-proov'"
+```
+
+??? info "Mallid tootmises"
+    Tootmises tehakse mall igale logiliigile eraldi ja seal on ka indeksite elutsükli seaded: mitu päeva logi hoitakse ja millal vanad indeksid kustutatakse. OpenSearchis teeb seda moodul [Index State Management](https://docs.opensearch.org/latest/im-plugin/ism/index/). Elasticsearchis on sama asi ILM.
+
+## Osa 8 · Mitme tingimusega päring
+
+Taust: [loengu osa 6](lecture.md). Seni oli päringus üks tingimus. Tegelikus töös on tingimusi mitu: kindel tekst, kindel masin ja kindel ajavahemik. Osa lõpuks on sul päring, mis leiab viimase tunni sisselogimiskatsed ainult `proxmox2`-st.
+
+Query DSL-is ühendab tingimused päring `bool` ([Boolean query](https://docs.opensearch.org/latest/query-dsl/compound/bool/)). Sellel on neli osa:
+
+- `must`: tingimus peab olema täidetud ja mõjutab skoori, see sobib tekstiotsingule;
+- `filter`: tingimus peab olema täidetud, aga skoori ei arvutata, see sobib täpsetele väärtustele ja ajale;
+- `should`: vähemalt üks tingimustest peaks olema täidetud ja tõstab skoori;
+- `must_not`: tingimus ei tohi olla täidetud.
+
+Skoor (`_score`) näitab, kui hästi dokument otsingule vastab. Masina nimi ja aeg kas sobivad või ei sobi, seepärast lähevad need osasse `filter`. OpenSearch jätab filtri tulemused meelde ja järgmine sama päring on kiirem. Loo fail `konf/paringud/bool.json`:
+
+???+ example "Fail `konf/paringud/bool.json`"
+    ```json
+    {
+      "size": 20,
+      "sort": [{ "@timestamp": "desc" }],
+      "_source": ["@timestamp", "host", "message"],
+      "query": {
+        "bool": {
+          "must": [
+            { "match_phrase": { "message": "Invalid user" } }
+          ],
+          "filter": [
+            { "term": { "host.keyword": "proxmox2" } },
+            { "range": { "@timestamp": { "gte": "now-1h" } } }
+          ],
+          "must_not": [
+            { "match": { "message": "closed" } }
+          ]
+        }
+      }
+    }
+    ```
+
+Asenda `proxmox2` selle masina nimega, mis on väljal `host`. `_source` ütleb, millised väljad vastusesse tulevad. `term` võrdleb täpset väärtust, seepärast on väli `host.keyword` ([term](https://docs.opensearch.org/latest/query-dsl/term/term/)). `range` ja `now-1h` tähendavad viimast tundi ([range](https://docs.opensearch.org/latest/query-dsl/term/range/)).
+
+**Ennusta:** osa 6 fraasiotsing leidis iga katse kohta kaks kirjet. Mitu kirjet leiab see päring kümne katse kohta?
+
+```bash
+ssh proxmox1 "curl -s -H 'Content-Type: application/json' 'localhost:9200/logid-*/_search' -d @-" < konf/paringud/bool.json | python3 -m json.tool | grep -E '"value"|"message"'
+```
+
+??? success "Oodatav tulemus"
+    `"value": 10` ja kümme rida `Invalid user …`. `must_not` jättis välja read `Connection closed by invalid user …`, seega iga katse kohta jäi üks kirje. Kui `value` on 0, kontrolli masina nime (`host.keyword` on tõstutundlik) ja seda, kas katsed tegid viimase tunni jooksul. Vajadusel korda osa 6 katsete käsku.
+
+??? warning "Kui `value` on 0, aga kirjed on olemas"
+    Proovi päringut ilma filtrita, jättes `filter` plokist ainult `range`. Kui siis tuleb tulemusi, on masina nimi vale. Nime leiad agregatsioonist failis `logid/n9-agg.txt`, väli `"key"`.
+
+Sama päring DQL-is Discoveris, ajavahemik **Last 1 hour**:
+
+```text
+message:"Invalid user" and host.keyword:proxmox2 and not message:closed
+```
+
+??? success "Oodatav tulemus"
+    Discover näitab samu kümmet kirjet. DQL tõlgib päringu Query DSL-iks. Vaata seda **Inspect → Request** alt: seal on sama `bool` päring osadega `must`, `filter` ja `must_not`.
+
+## Osa 9 · Töölaud
+
+Taust: [N6 loengu osa 2](../week06/lecture.md). Discover sobib otsimiseks, kuid valvaja vaatab töölauda. Osa lõpuks on sul töölaud `Logid` kahe paneeliga: katsed masinate kaupa ja katsed ajas.
+
+Enne oma töölauda vaata, kuidas valmis töölaud välja näeb. Dashboardsis on näidisandmed ([Sample data](https://docs.opensearch.org/latest/dashboards/quickstart/)). Avalehel vali **Add sample data → Sample web logs → Add data** ja ava **View data**. Tekib indeks `opensearch_dashboards_sample_data_logs` ja töölaud **[Logs] Web Traffic**.
+
+??? success "Oodatav tulemus"
+    Töölaual on kaart, ajagraafik, tabel ja diagrammid veebiserveri päringutest. Kui klõpsad diagrammil mõnel väärtusel, näiteks vastuse koodil `404`, lisandub filter ja kõik paneelid näitavad ainult neid kirjeid.
+
+Ava sama töölaua **Edit** ja vaata ühe paneeli seadeid (**⋯ → Edit visualization**). Pane tähele, milline agregatsioon on telgedel. Siis eemalda näidisandmed, sest need võtavad mälu: avalehel **Add sample data → Sample web logs → Remove**.
+
+Osas 6 tegid tulpdiagrammi `Ebaõnnestunud sisselogimised`. Teine paneel näitab, millal katsed toimusid. Ava **Visualize → Create visualization → Line** ja vali `logid-*` ([Visualize](https://docs.opensearch.org/latest/dashboards/visualize/viz-index/)):
+
+1. kirjuta otsingureale `message:"Invalid user" and not message:closed`;
+2. **Buckets → Add → X-axis**, agregatsioon **Date Histogram**, väli `@timestamp`;
+3. **Buckets → Add → Split series**, agregatsioon **Terms**, väli `host.keyword`;
+4. vali ajavahemik **Last 1 hour**, vajuta **Update** ja salvesta nimega `Katsed ajas`.
+
+??? success "Oodatav tulemus"
+    Graafikul on iga masina kohta oma joon. Joonel on tipp minutil, kui tegid katsed, mujal on joon nulli lähedal.
+
+Nüüd pane paneelid kokku. Ava **Dashboards → Create new dashboard**, vajuta **Add** ja vali `Ebaõnnestunud sisselogimised` ning `Katsed ajas` ([Dashboards](https://docs.opensearch.org/latest/dashboards/dashboard/index/)). Salvesta töölaud nimega `Logid`.
+
+**Ennusta:** kui tekitad osa 6 käsuga uued katsed ja klõpsad töölaual tulpdiagrammil tulbale `proxmox2`, mis juhtub joongraafikuga?
+
+??? success "Oodatav tulemus"
+    Klõps lisab töölauale filtri `host.keyword: proxmox2`. Mõlemad paneelid näitavad nüüd ainult `proxmox2` kirjeid ja joongraafikul jääb alles üks joon. Filtri eemaldad, kui vajutad filtri juures **×**.
+
+## Osa 10 · Alarm
+
+Taust: [N6 loengu osad 4 ja 7](../week06/lecture.md). Töölauda keegi ööpäev läbi ei vaata. Osa lõpuks on sul alarm, mis läheb olekusse **Active**, kui viie minuti jooksul on rohkem kui viis ebaõnnestunud sisselogimist. Sama tegid N6-s Prometheuse mõõdikuga, nüüd on aluseks logid.
+
+OpenSearchi alarmide moodul on **Alerting** ([Alerting](https://docs.opensearch.org/latest/observing-your-data/alerting/index/)). Selles on kaks osa:
+
+- **monitor** käivitab päringu ajakava järgi, näiteks iga minuti tagant;
+- **trigger** kontrollib päringu tulemust ja tingimuse täitumisel tekitab alarmi.
+
+Ava **Alerting → Monitors → Create monitor** ja täida ([Per query monitors](https://docs.opensearch.org/latest/observing-your-data/alerting/per-query-bucket-monitors/)):
+
+1. **Name** `Sisselogimiskatsed`, **Monitor type** **Per query monitor**;
+2. **Monitor defining method** **Extraction query editor**;
+3. **Index** `logid-*`;
+4. **Schedule** **By interval**, iga 1 minut;
+5. päringuks kirjuta allolev JSON.
+
+???+ example "Monitori päring"
+    ```json
+    {
+      "size": 0,
+      "query": {
+        "bool": {
+          "must": [
+            { "match_phrase": { "message": "Invalid user" } }
+          ],
+          "must_not": [
+            { "match": { "message": "closed" } }
+          ],
+          "filter": [
+            { "range": { "@timestamp": { "gte": "{{period_end}}||-5m", "lte": "{{period_end}}", "format": "epoch_millis" } } }
+          ]
+        }
+      }
+    }
+    ```
+
+`{{period_end}}` on monitori käivitamise aeg ja `||-5m` lahutab sellest viis minutit. Päring on sama kujuga nagu osas 8. Vajuta **Run** ja vaata paremal vastust.
+
+??? success "Oodatav tulemus"
+    Vastuses on `"hits": {"total": {"value": …}}`. Kui katsetest on möödas üle viie minuti, on väärtus 0.
+
+Lisa trigger: **Add trigger**, **Trigger name** `Üle viie katse`, **Severity level** 1 ja **Trigger condition**:
+
+```text
+ctx.results[0].hits.total.value > 5
+```
+
+Teadet ei ole vaja saata, seega jäta **Actions** tühjaks ja vajuta **Create**.
+
+**Ennusta:** osa 6 käsk teeb kümme katset. Mitu minutit pärast katseid on monitor olekus **Active** ja millal see läheb tagasi?
+
+Tekita katsed uuesti osa 6 käsuga ja oota minut. Vaata monitori lehte ja küsi alarme ka API-st ([Alerting API](https://docs.opensearch.org/latest/observing-your-data/alerting/api/)):
+
+```bash
+ssh proxmox1 "curl -s 'localhost:9200/_plugins/_alerting/monitors/alerts?pretty'" | grep -E '"state"|"trigger_name"'
+```
+
+??? success "Oodatav tulemus"
+    Monitori lehel on alarm olekus **Active** ja API vastuses `"state" : "ACTIVE"` ning `"trigger_name" : "Üle viie katse"`. Umbes viis minutit pärast katseid langevad need päringu ajaaknast välja, monitor ei leia enam üle viie kirje ja alarm läheb olekusse **Completed**.
+
+??? warning "Kui monitor jääb olekusse **No alerts**"
+    Vajuta monitori lehel **Edit** ja seejärel **Run**. Kui vastuses on `"value": 0`, siis kas katsed on vanemad kui viis minutit või ei ole kirjed veel OpenSearchis, kontrolli Discoveris. Kui `value` on üle viie, kontrolli trigeri tingimust: `ctx.results[0].hits.total.value`, nimed on tõstutundlikud.
+
+??? question "Kontrolli ennast"
+    Monitor käivitub iga minuti tagant ja vaatab viis minutit tagasi. Kas mõni katse jääb kahe käivituse vahele vaatamata?
+
+    ??? success "Vastus"
+        Ei jää. Ajaaken, viis minutit, on pikem kui intervall, üks minut, seega iga kirje on viies järjestikuses käivituses. Kui aken oleks lühem kui intervall, jääksid mõned kirjed vaatamata.
+
+## Osa 11 · Kokkuvõte
+
+Vasta README jaotises **Kokkuvõte**:
 
 1. Mille poolest erineb OpenSearchi register Loki registrist?
 2. Miks saab OpenSearchis otsida sõna, näiteks `oracle`, ilma et teaksid masinat või programmi?
@@ -482,10 +728,14 @@ Vasta README jaotises **Osa 7**:
     - [ ] Failis `logid/n9-sshd.txt` on ebaõnnestunud sisselogimised, nende hulgas kolm sinu kasutajanimega.
     - [ ] Failides `logid/n9-agg.txt` ja `logid/n9-indeksid.txt` on OpenSearchi API vastused.
     - [ ] Dashboardsis on indeksimuster `logid-*` ja tulpdiagramm `Ebaõnnestunud sisselogimised`.
+    - [ ] Failis `konf/opensearch/mall.json` on indeksimall ja `_index_template/logid` vastab.
+    - [ ] Failis `konf/paringud/bool.json` on päring osadega `must`, `filter` ja `must_not`.
+    - [ ] Dashboardsis on töölaud `Logid` paneelidega `Ebaõnnestunud sisselogimised` ja `Katsed ajas`.
+    - [ ] Monitor `Sisselogimiskatsed` läks pärast katseid olekusse **Active**.
 
 ## Töö esitamine
 
-Repositooriumis on Compose'i projekt, Fluent Biti seadistus, playbook, päringud, API vastused ja README vastused.
+Repositooriumis on Compose'i projekt, Fluent Biti seadistus, indeksimall, playbook, päringud, API vastused ja README vastused.
 
 ```bash
 git add README.md konf logid
@@ -497,29 +747,19 @@ Tulemuse näed Classroom 50-s.
 
 ## Lisaülesanded
 
-??? example "1 · Alarm logist"
-    OpenSearchis on alarmide moodul **Alerting** ([Alerting](https://docs.opensearch.org/latest/observing-your-data/alerting/index/)). Ava **Alerting → Monitors → Create monitor**, vali **Per query monitor**, indeks `logid-*` ja päring `message:"Invalid user"` viimase 5 minuti kohta. Tee trigger tingimusega, et kirjeid on rohkem kui 5. Tekita katsed uuesti ja vaata, kas monitor läheb olekusse **Active**.
-
-??? example "2 · Sama otsing Lokis ja OpenSearchis"
+??? example "1 · Sama otsing Lokis ja OpenSearchis"
     Kui tegid N8, otsi sama sõna mõlemas. Grafana Explore'is `{job="syslog"} |= "oracle"` ja Discoveris `oracle`, ajavahemik **Last 24 hours**. Vaata, mitu kirjet kumbki leidis ja kui kaua päring kestis. Grafana näitab aega päringu inspektoris (**Query inspector**), Dashboards päringu teabes (**Inspect**).
 
-??? example "3 · proxmox1 enda logid"
+??? example "2 · proxmox1 enda logid"
     Fluent Bit oskab lugeda systemd journalit ([systemd sisend](https://docs.fluentbit.io/manual/pipeline/inputs/systemd)). Lisa failis `fluent-bit.yaml` sisend `systemd` ja teenusele `fluent-bit` ühendused `/var/log/journal:/var/log/journal:ro` ning `/etc/machine-id:/etc/machine-id:ro`. Kontrolli, et Discoveris tekivad `proxmox1` kirjed. Journali väljade nimed on teised, näiteks `_HOSTNAME` ja `SYSLOG_IDENTIFIER`.
 
-??? example "4 · Elasticsearch"
-    OpenSearch on Elasticsearchi haru ja API on sama kujuga. Saada samad logid Elasticsearchi ja võrdle. Mälu mõlema jaoks korraga ei jätku, seega peata enne OpenSearch ja Dashboards: `docker compose stop opensearch dashboards`.
-
-    Lisa faili `compose.yaml` teenused `elasticsearch` (image `docker.elastic.co/elasticsearch/elasticsearch:9.5.7`, keskkonnamuutujad `discovery.type=single-node`, `xpack.security.enabled=false`, `ES_JAVA_OPTS=-Xms512m -Xmx512m`, port `127.0.0.1:9201:9200`) ja `kibana` (image `docker.elastic.co/kibana/kibana:9.5.7`, `ELASTICSEARCH_HOSTS=http://elasticsearch:9200`, port `5602:5601`) ([Elasticsearch Docker](https://www.elastic.co/docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-basic)). Fluent Biti failis muuda väljundi `name: opensearch` → `name: es` ja `host: opensearch` → `host: elasticsearch` ([Elasticsearch väljund](https://docs.fluentbit.io/manual/data-pipeline/outputs/elasticsearch)). `proxmox2` ja `proxmox3` seadistust muuta ei ole vaja.
-
-    Saada uus testkirje ja otsi seda sama päringuga pordilt 9201. Võrdle `docker stats --no-stream` väljundit OpenSearchi omaga. Pärast proovi peata Elasticsearch ja Kibana ning käivita OpenSearch uuesti.
-
-??? example "5 · Python klient"
+??? example "3 · Python klient"
     Andmebaasiga saab suhelda ka programmist. Paigalda `proxmox1`-s teek `opensearch-py` (`python3 -m pip install --user opensearch-py`) ja kirjuta skript, mis otsib indeksist `logid-*` sõna `oracle` ja trükib iga leitud kirje välja `host` ja `message`. Näited on OpenSearchi õpetuses [Power up your Python apps with OpenSearch](https://opensearch.org/blog/power-up-your-python-apps-with-opensearch-a-complete-tutorial/).
 
-??? example "6 · Turvamooduliga OpenSearch"
+??? example "4 · Turvamooduliga OpenSearch"
     Praktikumis oli turvamoodul välja lülitatud, töökohas see nii ei ole. Tee teine Compose'i projekt, kus OpenSearch käivitub turvamooduliga: muutuja `OPENSEARCH_INITIAL_ADMIN_PASSWORD` on tugev parool failist `.env` ja päring käib HTTPS-iga, `curl -k -u admin:<parool> https://localhost:9200` ([Docker](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/)). Mõtle läbi, mida peab Fluent Biti väljundis muutma (`tls`, `http_user`, `http_passwd`). Parool ei lähe Giti.
 
-??? example "7 · OpenSearch Kubernetesesse Helmiga"
+??? example "5 · OpenSearch Kubernetesesse Helmiga"
     Kubernetesesse paigaldatakse programme Helmi pakettidega (chart). OpenSearchi paketid on repositooriumis [opensearch-project/helm-charts](https://github.com/opensearch-project/helm-charts). Paigalda `proxmox2`-sse ühe masinaga Kubernetes [k3s](https://docs.k3s.io/quick-start) ja [Helm](https://helm.sh/docs/intro/install/), lisa Helmi hoidla `https://opensearch-project.github.io/helm-charts/` ja paigalda pakett `opensearch/opensearch`.
 
     Pakett käivitab vaikimisi kolm sõlme, igaüks 512 MB Java mäluga, ja turvamooduliga, mis vajab administraatori parooli. Loe paketi failist [values.yaml](https://github.com/opensearch-project/helm-charts/blob/main/charts/opensearch/values.yaml), milline väärtus teeb sellest ühe sõlme (`singleNode`) ja kuidas anda keskkonnamuutujaid (`extraEnvs`), ning kirjuta need oma faili `konf/opensearch-values.yaml`. Kontrolli tulemust käsuga `kubectl get pods` ja küsi klastri olekut aadressilt `_cluster/health` (`kubectl port-forward`).
