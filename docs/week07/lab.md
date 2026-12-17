@@ -107,6 +107,9 @@ ssh proxmox1 "cd ~/prometheus && docker compose up -d && docker compose ps influ
 ??? warning "Kui konteiner taaskäivitub korduvalt"
     Vaata logi: `ssh proxmox1 "cd ~/prometheus && docker compose logs influxdb3"`. Kui logis on `permission denied`, kontrolli, et andmeköide on nimega köide (`influxdb-data:`), mitte kaust (`./influxdb-data:`).
 
+??? warning "Kui konteiner peatub koodiga 132"
+    Käsk `docker compose ps -a influxdb3` näitab olekut `Exited (132)` ja logi on tühi. Kood 132 tähendab `Illegal instruction`: InfluxDB 3 vajab protsessori käske AVX2, mida virtuaalmasina protsessoritüüp ei paku. Kontrolli: `ssh proxmox1 "grep -c avx2 /proc/cpuinfo"`. Kui vastus on 0, tuleb Proxmoxis muuta masina protsessoritüübiks (**Hardware → Processors → Type**) `x86-64-v3` või `host`, seejärel masin välja lülitada ja uuesti käivitada. Kooli laboris teeb seda õpetaja.
+
 ### 2.2 Token
 
 InfluxDB 3 lubab lugeda ja kirjutada ainult **tokeniga**. Token on salajane võti nagu parool. Esimest tokenit näidatakse ainult üks kord ([Admin token](https://docs.influxdata.com/influxdb3/core/admin/tokens/admin/)). Järgmine käsk loob tokeni ja kirjutab selle `proxmox1` faili `~/prometheus/saladus/influx.env`, nii et see ei jõua ekraanile ega Giti:
